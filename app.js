@@ -15,12 +15,12 @@ const LANGS = {
       'Kur tu vislabprātāk ceļotu?'] }
 };
 const FLAGS = {
-  en: `<svg viewBox="0 0 190 100" preserveAspectRatio="none"><rect width="190" height="100" fill="#b22234"/>${
+  en: `<svg viewBox="0 0 190 100" preserveAspectRatio="xMinYMid slice"><rect width="190" height="100" fill="#b22234"/>${
     [1,3,5,7,9,11].map(i => `<rect y="${i*100/13}" width="190" height="${100/13}" fill="#fff"/>`).join('')
   }<rect width="76" height="${700/13}" fill="#3c3b6e"/>${
     Array.from({length:5},(_,r)=>Array.from({length:6},(_,c)=>`<circle cx="${6.3+c*12.6}" cy="${5.4+r*10.8}" r="2.2" fill="#fff"/>`).join('')).join('')
   }</svg>`,
-  lv: `<svg viewBox="0 0 20 10" preserveAspectRatio="none"><rect width="20" height="10" fill="#9e3039"/><rect y="4" width="20" height="2" fill="#fff"/></svg>`
+  lv: `<svg viewBox="0 0 20 10" preserveAspectRatio="xMidYMid slice"><rect width="20" height="10" fill="#9e3039"/><rect y="4" width="20" height="2" fill="#fff"/></svg>`
 };
 
 const $ = s => document.querySelector(s);
