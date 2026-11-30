@@ -86,40 +86,57 @@
 
   <!-- STATS -->
   <section class="screen" id="stats">
-    <header class="hero">
-      <p class="lab">Total speaking</p>
-      <p class="hero-num"><span id="st-total">0</span><small> min</small></p>
-      <p class="hero-sub" id="st-total-sub">Start your first conversation</p>
+    <header class="pg-head">
+      <h1 class="pg-title">My Progress</h1>
+      <div class="seg two" id="pg-lang" role="tablist" data-active="en">
+        <span class="seg-ind" aria-hidden="true"></span>
+        <button class="seg-btn active" role="tab" data-v="en"><span class="flag xs" data-flag="en"></span>English</button>
+        <button class="seg-btn" role="tab" data-v="lv"><span class="flag xs" data-flag="lv"></span>Latviešu</button>
+      </div>
+      <div class="seg" id="pg-period" role="tablist" data-active="all">
+        <span class="seg-ind" aria-hidden="true"></span>
+        <button class="seg-btn" role="tab" data-v="today">Today</button>
+        <button class="seg-btn" role="tab" data-v="week">Week</button>
+        <button class="seg-btn" role="tab" data-v="month">Month</button>
+        <button class="seg-btn active" role="tab" data-v="all">All time</button>
+      </div>
     </header>
 
-    <div class="split">
-      <div class="split-bar en"><span class="fill" id="bar-en"></span><span class="split-name"><span class="flag xs" data-flag="en"></span>English</span><b id="st-en">0m</b></div>
-      <div class="split-bar lv"><span class="fill" id="bar-lv"></span><span class="split-name"><span class="flag xs" data-flag="lv"></span>Latviešu</span><b id="st-lv">0m</b></div>
+    <div class="metrics" id="pg-metrics">
+      <div class="tile metric wide"><span class="m-k">Speaking time</span><span class="m-v" id="m-time">0m</span></div>
+      <div class="tile metric"><span class="m-k">Words spoken</span><span class="m-v" id="m-words">0</span></div>
+      <div class="tile metric"><span class="m-k">Unique words</span><span class="m-v" id="m-unique">0</span></div>
+      <div class="tile metric"><span class="m-k">Practice days</span><span class="m-v" id="m-days">0</span></div>
+      <div class="tile metric"><span class="m-k">Sessions</span><span class="m-v" id="m-sessions">0</span></div>
     </div>
+    <p class="pg-status" id="pg-status"></p>
 
-    <section class="words" aria-labelledby="words-title">
-      <div class="words-head"><p class="lab" id="words-title">Words spoken</p></div>
-      <div class="seg" id="word-period" role="tablist" data-active="all">
-        <span class="seg-ind" aria-hidden="true"></span>
-        <button class="seg-btn" role="tab" data-p="today">Today</button>
-        <button class="seg-btn" role="tab" data-p="week">Week</button>
-        <button class="seg-btn" role="tab" data-p="month">Month</button>
-        <button class="seg-btn active" role="tab" data-p="all">All time</button>
-      </div>
-      <div class="word-tiles">
-        <div class="tile word-tile en">
-          <span class="wt-name"><span class="flag xs" data-flag="en"></span>English</span>
-          <span class="wt-num" id="w-en-total">0</span><span class="wt-k">words spoken</span>
-          <span class="wt-uniq"><b id="w-en-uniq">0</b> unique words</span>
-        </div>
-        <div class="tile word-tile lv">
-          <span class="wt-name"><span class="flag xs" data-flag="lv"></span>Latviešu</span>
-          <span class="wt-num" id="w-lv-total">0</span><span class="wt-k">words spoken</span>
-          <span class="wt-uniq"><b id="w-lv-uniq">0</b> unique words</span>
-        </div>
-      </div>
+    <section class="tile pg-card" id="card-weekly">
+      <div class="pc-head"><span class="pc-ic violet"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg></span><h2>Weekly Insights</h2><span class="pc-sub" id="wk-range"></span></div>
+      <div id="wk-body"></div>
     </section>
 
+    <section class="tile pg-card" id="card-grammar">
+      <div class="pc-head"><span class="pc-ic blue"><svg viewBox="0 0 24 24"><path d="M5 19h14M7 15l5-10 5 10M9 11h6"/></svg></span><h2>Grammar Insights</h2></div>
+      <div id="gr-body"></div>
+    </section>
+
+    <section class="tile pg-card" id="card-natural">
+      <div class="pc-head"><span class="pc-ic green"><svg viewBox="0 0 24 24"><path d="M4 12c4-7 12-7 16 0-4 7-12 7-16 0z"/><circle cx="12" cy="12" r="2.5"/></svg></span><h2>Natural Expressions</h2></div>
+      <div id="nat-body"></div>
+    </section>
+
+    <section class="tile pg-card" id="card-vocab">
+      <div class="pc-head"><span class="pc-ic blue"><svg viewBox="0 0 24 24"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M9 9h6M9 13h4"/></svg></span><h2>Vocabulary Development</h2></div>
+      <div id="voc-body"></div>
+    </section>
+
+    <section class="tile pg-card" id="card-speaking">
+      <div class="pc-head"><span class="pc-ic violet"><svg viewBox="0 0 24 24"><path d="M4 18V9M9 18V5M14 18v-7M19 18v-4"/></svg></span><h2>Speaking Development</h2></div>
+      <div id="spk-body"></div>
+    </section>
+
+    <p class="section-label">Calendar</p>
     <div class="tile cal-card">
       <div class="cal-head">
         <span class="lab" id="cal-title">Month</span>
@@ -143,7 +160,7 @@
   <nav class="tabbar" id="tabbar" data-active="home">
     <span class="tab-ind" aria-hidden="true"></span>
     <button class="tab active" data-go="home"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Practice</span></button>
-    <button class="tab" data-go="stats"><svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-5"/></svg><span>Statistics</span></button>
+    <button class="tab" data-go="stats"><svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-5"/></svg><span>My Progress</span></button>
   </nav>
 
   <div class="sheet-backdrop hidden" id="confirm">
@@ -177,5 +194,6 @@
 <script src="config.js"></script>
 <script src="live.js"></script>
 <script src="app.js"></script>
+<script src="progress.js"></script>
 </body>
 </html>
