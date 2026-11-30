@@ -2,7 +2,6 @@
 /* My Language Coach — frontend only. Data in localStorage; no AI/voice/backend yet. */
 
 const GOAL = 600; // 10 minutes in seconds
-const RING = 2 * Math.PI * 100;
 const KEY = 'mlc.sessions.v1';
 const ACTIVE_KEY = 'mlc.active.v1';
 const LANGS = {
@@ -52,11 +51,30 @@ const mmss = s => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
 const hm = s => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h}h ${pad(m)}m` : `${m}m`; };
 const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
 const sum = (arr) => arr.reduce((a, s) => a + s.duration, 0);
-function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+function toast(msg, ok) {
+  const t = $('#toast'); t.textContent = msg; t.classList.toggle('ok', !!ok); t.classList.add('show');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200);
 }
 $$('[data-flag]').forEach(el => el.innerHTML = FLAGS[el.dataset.flag]);
+const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+/* ---------- visual: 10-minute dial (60 ticks) and voice wave ---------- */
+const DIAL_TICKS = 60;
+(function buildDial() {
+  let s = '';
+  for (let i = 0; i < DIAL_TICKS; i++) s += `<line x1="150" y1="6" x2="150" y2="${i % 5 ? 16 : 22}" stroke-width="${i % 5 ? 2 : 3}" transform="rotate(${i * 6} 150 150)"/>`;
+  $('#dial').innerHTML = s;
+  $('#waves').innerHTML = [10,18,30,44,56,40,26,48,34,20,12,24,38,52,30,16,9]
+    .map((h, i) => `<i style="--h:${h}px;animation-delay:${(i * 0.07).toFixed(2)}s"></i>`).join('');
+})();
+function tickColor(i, n) {               // blue → violet along the elapsed part of the dial
+  const k = n > 1 ? i / (n - 1) : 0, a = [78, 140, 255], b = [167, 139, 250];
+  return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * k)).join(',')})`;
+}
+function setDial(fraction, done) {
+  const lines = $('#dial').children, lit = done ? DIAL_TICKS : Math.round(fraction * DIAL_TICKS);
+  for (let i = 0; i < DIAL_TICKS; i++) lines[i].style.stroke = i < lit ? (done ? 'var(--green)' : tickColor(i, DIAL_TICKS)) : '';
+}
 
 /* ---------- navigation ---------- */
 let current = 'home';
@@ -64,6 +82,7 @@ function go(id) {
   if (id === current) return;
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.go === id));
+  if (id !== 'conversation') $('#tabbar').dataset.active = id;
   $('#tabbar').classList.toggle('hide', id === 'conversation');
   current = id;
   if (id === 'home') renderHome();
@@ -97,7 +116,7 @@ function leaveConversation(fromPop) {
 function resetConvUI() {
   $('#timer').textContent = '10:00'; $('#timer').classList.remove('over');
   $('#timer-label').textContent = 'Session goal'; $('#timer-sub').textContent = '10 minute target';
-  $('#ring-fg').style.strokeDashoffset = 0; $('#ring-fg').style.stroke = '';
+  setDial(0, false);
   setStatus('Ready', '');
   $('#coach-line').innerHTML = 'Tap <b>Start Conversation</b> when you\'re ready.';
   $('#btn-start').classList.remove('hidden'); $('#btn-end').classList.add('hidden');
@@ -174,7 +193,7 @@ function update() {
   const e = elapsed(), timer = $('#timer');
   if (e < GOAL) {
     timer.textContent = mmss(GOAL - e);
-    $('#ring-fg').style.strokeDashoffset = (RING * e / GOAL).toFixed(2);
+    setDial(e / GOAL, false);
     $('#timer-sub').textContent = `${mmss(e)} spoken`;
     setStatus(conv.mic ? 'Live' : 'Paused', conv.mic ? 'live' : '');
   } else {
@@ -182,8 +201,7 @@ function update() {
     timer.textContent = '+' + mmss(e - GOAL);
     $('#timer-label').textContent = 'Goal complete';
     $('#timer-sub').textContent = `${mmss(e)} total`;
-    $('#ring-fg').style.strokeDashoffset = 0; // full ring once goal is reached
-    $('#ring-fg').style.stroke = 'var(--gold)';
+    setDial(1, true);   // whole dial turns green once the goal is reached
     setStatus('Overtime', 'over');
   }
 }
@@ -208,6 +226,8 @@ $('#btn-end').addEventListener('click', askEnd);
 
 function askEnd() {
   const e = elapsed();
+  $('#confirm-time').textContent = mmss(e);
+  $('#confirm-goal').classList.toggle('hidden', e < GOAL);
   $('#confirm-text').textContent = e < 60
     ? `Only ${e}s so far. Sessions under a minute aren't saved.`
     : `You've spoken for ${mmss(e)}. This session will be saved to your statistics.`;
@@ -225,7 +245,7 @@ $('#confirm-yes').addEventListener('click', () => {
   releaseWakeLock();
   if (dur >= 60) {
     sessions.unshift({ id: 's' + conv.start, lang: conv.lang, start: conv.start, duration: dur });
-    save(sessions); toast(`Saved · ${mmss(dur)} of ${LANGS[conv.lang].name}`);
+    save(sessions); toast(`Saved · ${mmss(dur)} of ${LANGS[conv.lang].name}`, true);
   } else toast('Session too short — not saved');
   resetConvUI();
   if (location.hash === '#conversation') history.back();
@@ -249,11 +269,19 @@ function streak() {
 function renderHome() {
   const h = new Date().getHours();
   $('#greeting').textContent = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  $('#today-date').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
   const today = dayKey(Date.now());
   for (const l of ['en', 'lv']) {
     const m = Math.round(sum(sessions.filter(s => s.lang === l && dayKey(s.start) === today)) / 60);
-    $(`[data-today="${l}"]`).textContent = `${m} min today`;
+    const chip = $(`[data-today="${l}"]`); chip.textContent = `${m} min today`; chip.classList.toggle('on', m > 0);
   }
+  // this week (Mon–Sun): minutes per day; today in blue, past days with practice in violet
+  const mon = new Date(); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
+  const mins = Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i);
+    return sum(sessions.filter(s => dayKey(s.start) === dayKey(d))) / 60; });
+  const max = Math.max(10, ...mins), todayIdx = (new Date().getDay() + 6) % 7;
+  $('#week-bars').innerHTML = mins.map((m, i) =>
+    `<i class="${i === todayIdx ? 'today' : m > 0 ? 'done' : ''}" data-d="${'MTWTFSS'[i]}" style="height:${Math.max(8, Math.round(m / max * 100))}%"></i>`).join('');
   $('#sum-streak').textContent = streak();
   $('#sum-week').textContent = Math.round(sum(sessions.filter(s => s.start > Date.now() - 7 * 864e5)) / 60);
   $('#sum-count').textContent = sessions.length;
@@ -266,36 +294,53 @@ $('#cal-next').addEventListener('click', () => { calMonth.setMonth(calMonth.getM
 
 function renderStats() {
   const en = sum(sessions.filter(s => s.lang === 'en')), lv = sum(sessions.filter(s => s.lang === 'lv')), tot = en + lv;
-  $('#st-total').textContent = hm(tot);
+  $('#st-total').textContent = Math.round(tot / 60);
+  $('#st-total-sub').textContent = tot ? `${hm(tot)} across ${sessions.length} session${sessions.length === 1 ? '' : 's'}` : 'Start your first conversation';
   $('#st-en').textContent = hm(en); $('#st-lv').textContent = hm(lv);
   $('#bar-en').style.width = tot ? (en / tot * 100) + '%' : '0';
   $('#bar-lv').style.width = tot ? (lv / tot * 100) + '%' : '0';
   renderCalendar(); renderHistory();
 }
+let selDay = null;   // dayKey of the selected calendar date
 function renderCalendar() {
   const y = calMonth.getFullYear(), m = calMonth.getMonth();
   $('#cal-title').textContent = calMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   const byDay = {};
-  sessions.forEach(s => { (byDay[dayKey(s.start)] ||= new Set()).add(s.lang); });
+  sessions.forEach(s => { const k = dayKey(s.start); (byDay[k] ||= { dur: 0, goal: false }).dur += s.duration; if (s.duration >= GOAL) byDay[k].goal = true; });
   const offset = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
   const today = dayKey(Date.now());
   let html = '<span></span>'.repeat(offset);
   for (let d = 1; d <= days; d++) {
-    const k = `${y}-${m}-${d}`, langs = byDay[k];
-    const dots = langs ? [...langs].sort().map(l => `<i class="d ${l}"></i>`).join('') : '';
-    html += `<div class="day${langs ? ' has' : ''}${k === today ? ' today' : ''}">${d}<span class="dots">${dots}</span></div>`;
+    const k = `${y}-${m}-${d}`, info = byDay[k];
+    const cls = ['day', info && 'has', info?.goal && 'gd', k === today && 'today', k === selDay && 'sel'].filter(Boolean).join(' ');
+    html += info ? `<button class="${cls}" data-k="${k}" aria-label="${d}: ${mmss(info.dur)} spoken">${d}</button>` : `<span class="${cls}">${d}</span>`;
   }
   $('#cal-grid').innerHTML = html;
 }
+$('#cal-grid').addEventListener('click', e => {
+  const b = e.target.closest('.day[data-k]'); if (!b) return;
+  selDay = selDay === b.dataset.k ? null : b.dataset.k;
+  renderCalendar(); renderDay();
+});
+function renderDay() {
+  const card = $('#day-card');
+  const list = selDay ? sessions.filter(s => dayKey(s.start) === selDay) : [];
+  if (!list.length) { card.classList.add('hidden'); return; }
+  const d = new Date(list[0].start);
+  card.innerHTML = `<div class="dc-head"><span>${d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span><span>${hm(sum(list))}</span></div>` +
+    list.map(s => `<div class="row"><span class="flag sm">${FLAGS[s.lang]}</span><span class="h-main"><b>${LANGS[s.lang].name}${s.duration >= GOAL ? `<span class="goal">${CHECK}GOAL</span>` : ''}</b>` +
+      `<small>${new Date(s.start).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</small></span><span class="du">${mmss(s.duration)}</span></div>`).join('');
+  card.classList.remove('hidden');
+}
 function renderHistory() {
   const ul = $('#history');
+  renderDay();
   if (!sessions.length) { ul.innerHTML = '<li class="empty">No sessions yet</li>'; return; }
   ul.innerHTML = sessions.map(s => {
     const d = new Date(s.start);
-    const when = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' +
-      d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-    return `<li><span class="flag sm">${FLAGS[s.lang]}</span>
-      <span class="h-main"><b>${LANGS[s.lang].name}${s.duration >= GOAL ? '<span class="goal">Goal</span>' : ''}</b><small>${when}</small></span>
+    return `<li><span class="h-date"><b>${d.getDate()}</b><small>${d.toLocaleDateString('en-US', { weekday: 'short' })}</small></span>
+      <span class="h-main"><b>${LANGS[s.lang].name}${s.duration >= GOAL ? `<span class="goal">${CHECK}GOAL</span>` : ''}</b>` +
+      `<small>${d.toLocaleDateString('en-US', { month: 'short' })} · ${d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</small></span>
       <span class="h-dur">${mmss(s.duration)}</span></li>`;
   }).join('');
 }
