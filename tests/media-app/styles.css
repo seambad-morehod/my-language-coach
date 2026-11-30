@@ -161,6 +161,30 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .goal svg{width:11px;height:11px;stroke-width:2.8}
 .empty{color:var(--t3);text-align:center;padding:24px;font-size:14px;border:0!important;display:block!important}
 
+/* ---------- words spoken ---------- */
+.words{margin-top:22px}
+.words-head{display:flex;justify-content:space-between;align-items:center;margin:0 6px 10px}
+.seg{position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding:4px;border-radius:16px;background:#141417;border:1px solid var(--line);margin-bottom:10px}
+.seg-btn{position:relative;z-index:1;height:38px;border-radius:12px;font-size:13.5px;font-weight:600;color:var(--t2);text-align:center;transition:color .25s}
+.seg-btn.active{color:var(--blue2)}
+.seg-btn:active{transform:scale(.96)}
+.seg-ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / 4);border-radius:12px;background:var(--blueT);box-shadow:inset 0 0 0 1px rgba(78,140,255,.28);transition:transform .35s var(--ease)}
+.seg[data-active="week"] .seg-ind{transform:translateX(100%)}
+.seg[data-active="month"] .seg-ind{transform:translateX(200%)}
+.seg[data-active="all"] .seg-ind{transform:translateX(300%)}
+.word-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.word-tile{display:flex;flex-direction:column;padding:16px 16px 14px}
+.word-tile:before{content:'';position:absolute;left:0;top:0;right:0;height:3px}
+.word-tile.en:before{background:linear-gradient(90deg,#3A74E8,var(--blue))}
+.word-tile.lv:before{background:linear-gradient(90deg,#7C5FE0,var(--violet))}
+.wt-name{display:flex;align-items:center;font-size:13.5px;font-weight:650;color:#cfcfd6}
+.wt-num{font-size:clamp(38px,11vw,48px);font-weight:700;letter-spacing:-.05em;line-height:1;margin-top:14px;font-variant-numeric:tabular-nums;transition:opacity .2s}
+.wt-k{color:var(--t2);font-size:12.5px;margin-top:4px}
+.wt-uniq{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--t2)}
+.wt-uniq b{color:var(--tx);font-weight:700;font-size:15px;margin-right:3px;font-variant-numeric:tabular-nums}
+.word-tile.en .wt-uniq b{color:var(--blue2)}.word-tile.lv .wt-uniq b{color:var(--violet)}
+.h-words{color:var(--t3)}
+
 /* ---------- bottom navigation ---------- */
 .tabbar{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(var(--nav-gap) + var(--safe-b));height:var(--nav-h);z-index:10;
   display:flex;align-items:center;padding:0 8px;border-radius:26px;background:rgba(20,20,23,.86);border:1px solid #232328;

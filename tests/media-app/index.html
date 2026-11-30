@@ -97,6 +97,29 @@
       <div class="split-bar lv"><span class="fill" id="bar-lv"></span><span class="split-name"><span class="flag xs" data-flag="lv"></span>Latviešu</span><b id="st-lv">0m</b></div>
     </div>
 
+    <section class="words" aria-labelledby="words-title">
+      <div class="words-head"><p class="lab" id="words-title">Words spoken</p></div>
+      <div class="seg" id="word-period" role="tablist" data-active="all">
+        <span class="seg-ind" aria-hidden="true"></span>
+        <button class="seg-btn" role="tab" data-p="today">Today</button>
+        <button class="seg-btn" role="tab" data-p="week">Week</button>
+        <button class="seg-btn" role="tab" data-p="month">Month</button>
+        <button class="seg-btn active" role="tab" data-p="all">All time</button>
+      </div>
+      <div class="word-tiles">
+        <div class="tile word-tile en">
+          <span class="wt-name"><span class="flag xs" data-flag="en"></span>English</span>
+          <span class="wt-num" id="w-en-total">0</span><span class="wt-k">words spoken</span>
+          <span class="wt-uniq"><b id="w-en-uniq">0</b> unique words</span>
+        </div>
+        <div class="tile word-tile lv">
+          <span class="wt-name"><span class="flag xs" data-flag="lv"></span>Latviešu</span>
+          <span class="wt-num" id="w-lv-total">0</span><span class="wt-k">words spoken</span>
+          <span class="wt-uniq"><b id="w-lv-uniq">0</b> unique words</span>
+        </div>
+      </div>
+    </section>
+
     <div class="tile cal-card">
       <div class="cal-head">
         <span class="lab" id="cal-title">Month</span>
@@ -120,7 +143,7 @@
   <nav class="tabbar" id="tabbar" data-active="home">
     <span class="tab-ind" aria-hidden="true"></span>
     <button class="tab active" data-go="home"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Practice</span></button>
-    <button class="tab" data-go="stats"><svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-5"/></svg><span>Progress</span></button>
+    <button class="tab" data-go="stats"><svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-5"/></svg><span>Statistics</span></button>
   </nav>
 
   <div class="sheet-backdrop hidden" id="confirm">
