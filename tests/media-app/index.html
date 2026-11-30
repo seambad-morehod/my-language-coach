@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<title>My Language Coach — preview</title>
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME -->
+  <section class="screen active" id="home">
+    <header class="hdr">
+      <p class="hdr-date"><span id="today-date">Today</span> · <span id="greeting">Good evening</span></p>
+      <h1 class="hdr-title">Let's<br><em>talk.</em></h1>
+    </header>
+    <div class="bento">
+      <button class="tile lang-card light press" data-lang="en">
+        <span class="today-chip" data-today="en">0 min today</span>
+        <span class="lang-head"><span class="flag" data-flag="en"></span><strong>English</strong><small>American</small></span>
+        <span class="go-btn"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span>
+        <span class="lang-code" aria-hidden="true">EN</span>
+      </button>
+      <button class="tile lang-card press" data-lang="lv">
+        <span class="today-chip" data-today="lv">0 min today</span>
+        <span class="lang-head"><span class="flag" data-flag="lv"></span><strong>Latviešu</strong><small>Latvian</small></span>
+        <span class="go-btn"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span>
+        <span class="lang-code" aria-hidden="true">LV</span>
+      </button>
+      <div class="tile stat">
+        <span class="ic green"><svg viewBox="0 0 24 24"><path d="M12 21c4 0 6.5-2.7 6.5-6.3 0-3.6-2.6-5.8-4-8.7-.7 2-1.8 3.2-3.2 3.7.3-2.4-.6-4.6-2.3-6.2C9 7 5.5 9.6 5.5 14.7 5.5 18.3 8 21 12 21z"/></svg></span>
+        <span class="num" id="sum-streak">0</span><span class="k">day streak</span>
+      </div>
+      <div class="tile stat">
+        <span class="ic violet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
+        <span class="num"><span id="sum-week">0</span><small> min</small></span><span class="k">this week</span>
+      </div>
+      <div class="tile stat wide">
+        <div><span class="num sm" id="sum-count">0</span><span class="k">sessions</span></div>
+        <div class="week-bars" id="week-bars" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONVERSATION -->
+  <section class="screen" id="conversation">
+    <header class="conv-top">
+      <button class="icon-btn press" id="conv-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="conv-title"><span class="flag sm" id="conv-flag"></span><span id="conv-name">English</span></div>
+      <span class="status-pill" id="conv-status">Ready</span>
+    </header>
+
+    <div class="dial-wrap">
+      <svg class="dial" id="dial" viewBox="0 0 300 300" aria-hidden="true"></svg>
+      <div class="dial-inner">
+        <span class="timer-label" id="timer-label">Session goal</span>
+        <span class="timer" id="timer">10:00</span>
+        <span class="timer-sub" id="timer-sub">10 minute target</span>
+      </div>
+    </div>
+
+    <div class="waves" id="waves" aria-hidden="true"></div>
+
+    <div class="transcript" id="transcript">
+      <p class="coach-line" id="coach-line">Tap <b>Start Conversation</b> when you're ready.</p>
+    </div>
+
+    <div class="conv-controls">
+      <span class="mic-hint" id="mic-hint">Microphone off</span>
+      <div class="ctl-row">
+        <button class="mic press" id="mic" aria-label="Microphone" disabled>
+          <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+        </button>
+        <button class="btn primary press" id="btn-start">Start Conversation</button>
+        <button class="btn quiet press hidden" id="btn-end"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>End</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="screen" id="stats">
+    <header class="hero">
+      <p class="lab">Total speaking</p>
+      <p class="hero-num"><span id="st-total">0</span><small> min</small></p>
+      <p class="hero-sub" id="st-total-sub">Start your first conversation</p>
+    </header>
+
+    <div class="split">
+      <div class="split-bar en"><span class="fill" id="bar-en"></span><span class="split-name"><span class="flag xs" data-flag="en"></span>English</span><b id="st-en">0m</b></div>
+      <div class="split-bar lv"><span class="fill" id="bar-lv"></span><span class="split-name"><span class="flag xs" data-flag="lv"></span>Latviešu</span><b id="st-lv">0m</b></div>
+    </div>
+
+    <div class="tile cal-card">
+      <div class="cal-head">
+        <span class="lab" id="cal-title">Month</span>
+        <div class="cal-nav">
+          <button class="icon-btn sm press" id="cal-prev" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button class="icon-btn sm press" id="cal-next" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+      </div>
+      <div class="cal-grid dow"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="cal-legend"><span><i class="lg-s"></i>Session</span><span><i class="lg-g"></i>Goal reached</span><span><i class="lg-sel"></i>Selected</span></div>
+    </div>
+
+    <div class="day-card hidden" id="day-card"></div>
+
+    <p class="section-label">Session history</p>
+    <ul class="history" id="history"></ul>
+  </section>
+
+  <!-- NAV -->
+  <nav class="tabbar" id="tabbar" data-active="home">
+    <span class="tab-ind" aria-hidden="true"></span>
+    <button class="tab active" data-go="home"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Practice</span></button>
+    <button class="tab" data-go="stats"><svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-5"/></svg><span>Progress</span></button>
+  </nav>
+
+  <div class="sheet-backdrop hidden" id="confirm">
+    <div class="sheet">
+      <p class="lab">Session</p>
+      <p class="sheet-num" id="confirm-time">00:00</p>
+      <span class="goal-chip hidden" id="confirm-goal"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>10-minute goal reached</span>
+      <h3>End conversation?</h3>
+      <p id="confirm-text">Your session will be saved.</p>
+      <div class="sheet-row">
+        <button class="btn quiet press" id="confirm-no">Keep talking</button>
+        <button class="btn primary press" id="confirm-yes">End &amp; save</button>
+      </div>
+    </div>
+  </div>
+  <div class="sheet-backdrop hidden" id="pass">
+    <div class="sheet">
+      <p class="lab">Connect</p>
+      <h3>Connect your coach</h3>
+      <p>Enter the access passphrase you set on your backend. It is stored only on this phone.</p>
+      <label class="field-wrap"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg>
+        <input class="field" id="pass-input" type="password" autocomplete="off" placeholder="Access passphrase"></label>
+      <div class="sheet-row">
+        <button class="btn quiet press" id="pass-cancel">Demo mode</button>
+        <button class="btn primary press" id="pass-save">Connect</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+<script src="config.js"></script>
+<script src="live.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
