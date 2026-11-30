@@ -45,6 +45,27 @@ function mockSessions() {
 }
 let sessions = load();
 
+/* ---------- spoken words (user only; from Gemini Live input transcription) ----------
+   One record per conversation: { id, lang, start, words, uniq:[lower-case words] }.
+   Updated after every recognised user utterance, so nothing is lost on reload, and
+   each transcription message is counted exactly once. Gemini's own words are never used. */
+const WORDS_KEY = 'mlc.words.v1';
+function loadWords() { try { const v = JSON.parse(localStorage.getItem(WORDS_KEY)); if (Array.isArray(v)) return v; } catch {} return []; }
+function saveWords() { try { localStorage.setItem(WORDS_KEY, JSON.stringify(wordLog)); } catch {} }
+let wordLog = loadWords();
+const WORD_RE = /[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu;
+const tokenize = text => (String(text).normalize('NFC').match(WORD_RE) || []).map(w => w.toLowerCase().replace(/’/g, "'"));
+function addUserSpeech(text) {
+  const words = tokenize(text);
+  if (!words.length || !conv.running) return;
+  const id = 'w' + conv.start;
+  let rec = wordLog.find(r => r.id === id);
+  if (!rec) { rec = { id, lang: conv.lang, start: conv.start, words: 0, uniq: [] }; wordLog.unshift(rec); }
+  rec.words += words.length;
+  const set = new Set(rec.uniq); words.forEach(w => set.add(w)); rec.uniq = [...set];
+  saveWords();
+}
+
 /* ---------- helpers ---------- */
 const pad = n => String(n).padStart(2, '0');
 const mmss = s => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
@@ -155,6 +176,7 @@ async function beginLive() {
         if (st === 'reconnecting') $('#mic-hint').textContent = 'Reconnecting…';
       },
       coach: text => { $('#coach-line').textContent = text; },
+      user: text => addUserSpeech(text),
       speaking: on => $('#waves').classList.toggle('on', on || conv.mic),
       error: msg => liveFailed(msg)
     });
@@ -299,8 +321,30 @@ function renderStats() {
   $('#st-en').textContent = hm(en); $('#st-lv').textContent = hm(lv);
   $('#bar-en').style.width = tot ? (en / tot * 100) + '%' : '0';
   $('#bar-lv').style.width = tot ? (lv / tot * 100) + '%' : '0';
-  renderCalendar(); renderHistory();
+  renderWords(); renderCalendar(); renderHistory();
 }
+/* words: period filter (today / this week Mon–Sun / this month / all time) */
+let wordPeriod = 'all';
+function periodStart(p) {
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  if (p === 'week') d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  if (p === 'month') d.setDate(1);
+  return p === 'all' ? 0 : d.getTime();
+}
+function renderWords() {
+  const from = periodStart(wordPeriod);
+  for (const l of ['en', 'lv']) {
+    const recs = wordLog.filter(r => r.lang === l && r.start >= from);
+    const uniq = new Set(); let total = 0;
+    recs.forEach(r => { total += r.words; r.uniq.forEach(w => uniq.add(w)); });
+    $(`#w-${l}-total`).textContent = total.toLocaleString('en-US');
+    $(`#w-${l}-uniq`).textContent = uniq.size.toLocaleString('en-US');
+  }
+  $('#word-period').dataset.active = wordPeriod;
+  $$('#word-period .seg-btn').forEach(b => { const on = b.dataset.p === wordPeriod; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+}
+$$('#word-period .seg-btn').forEach(b => b.addEventListener('click', () => { wordPeriod = b.dataset.p; renderWords(); }));
+
 let selDay = null;   // dayKey of the selected calendar date
 function renderCalendar() {
   const y = calMonth.getFullYear(), m = calMonth.getMonth();
@@ -332,6 +376,7 @@ function renderDay() {
       `<small>${new Date(s.start).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</small></span><span class="du">${mmss(s.duration)}</span></div>`).join('');
   card.classList.remove('hidden');
 }
+function wordsOf(s) { const r = wordLog.find(r => r.id === 'w' + s.start); return r ? ` · <span class="h-words">${r.words.toLocaleString('en-US')} words</span>` : ''; }
 function renderHistory() {
   const ul = $('#history');
   renderDay();
@@ -340,7 +385,7 @@ function renderHistory() {
     const d = new Date(s.start);
     return `<li><span class="h-date"><b>${d.getDate()}</b><small>${d.toLocaleDateString('en-US', { weekday: 'short' })}</small></span>
       <span class="h-main"><b>${LANGS[s.lang].name}${s.duration >= GOAL ? `<span class="goal">${CHECK}GOAL</span>` : ''}</b>` +
-      `<small>${d.toLocaleDateString('en-US', { month: 'short' })} · ${d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</small></span>
+      `<small>${d.toLocaleDateString('en-US', { month: 'short' })} · ${d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}${wordsOf(s)}</small></span>
       <span class="h-dur">${mmss(s.duration)}</span></li>`;
   }).join('');
 }
