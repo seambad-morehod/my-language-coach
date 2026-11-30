@@ -5,6 +5,7 @@
 import { LANGUAGES } from './languages.js';
 import { SEARCH_TOOL, SEARCH_RULE, webSearch } from './search.js';
 import { COMMON, REMINDER } from './instructions.js';
+import { analyzeSession, weeklyReport } from './analysis.js';
 
 const TOKEN_URL = 'https://generativelanguage.googleapis.com/v1beta/auth_tokens';
 const SESSION_HOURS = 2;      // token may carry an ongoing session (with resumption) for 2 h
@@ -28,7 +29,7 @@ export default {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: allowed.includes(origin) ? 204 : 403, headers: cors });
     if (url.pathname === '/health') return json({ ok: true, model: env.GEMINI_MODEL });
-    if (!['/token', '/search'].includes(url.pathname) || req.method !== 'POST') return json({ error: 'not_found' }, 404);
+    if (!['/token', '/search', '/analyze', '/report'].includes(url.pathname) || req.method !== 'POST') return json({ error: 'not_found' }, 404);
     if (!allowed.includes(origin)) return json({ error: 'origin_not_allowed' }, 403);
     if (!env.GEMINI_API_KEY || !env.ACCESS_PASSPHRASE) return json({ error: 'server_not_configured' }, 500);
     const key = req.headers.get('X-Access-Key') || '';
@@ -37,6 +38,18 @@ export default {
     if (!authed) return json({ error: 'unauthorized' }, 401);
 
     let body; try { body = await req.json(); } catch { return json({ error: 'bad_request' }, 400); }
+    // Post-session analysis for "My Progress" (separate from the live conversation)
+    if (url.pathname === '/analyze' || url.pathname === '/report') {
+      try {
+        const res = url.pathname === '/analyze' ? await analyzeSession(body, env) : await weeklyReport(body, env);
+        console.log(url.pathname, body?.lang, res.ok ? 'ok' : res.error);
+        return json(res, res.ok ? 200 : 400);
+      } catch (e) {
+        console.log(url.pathname, 'error', e.status || '', e.detail || e.message);
+        return json({ ok: false, error: 'analysis_failed', status: e.status || 500, ...(env.TEST_ACCESS_KEY ? { detail: e.detail } : {}) }, e.status === 429 ? 429 : 502);
+      }
+    }
+
     const lang = LANGUAGES[body?.lang];
     if (!lang) return json({ error: 'unknown_language' }, 400);
 
