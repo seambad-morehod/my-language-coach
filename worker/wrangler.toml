@@ -6,6 +6,7 @@ compatibility_date = "2026-11-01"
 # `npx wrangler secret put ...` and are NEVER stored in this file or in Git.
 [vars]
 GEMINI_MODEL = "gemini-3.8-live"
+GEMINI_ANALYSIS_MODEL = "gemini-3.6-flash,gemini-3.8-flash,gemini-3.5-flash-lite"   # free tier, tried in order; post-session analysis only
 ALLOWED_ORIGINS = "https://seambad-morehod.github.io,http://localhost:8080"
 
 # Keep Workers Logs on (matches the dashboard setting)

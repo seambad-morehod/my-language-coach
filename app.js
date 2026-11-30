@@ -64,6 +64,7 @@ function addUserSpeech(text) {
   rec.words += words.length;
   const set = new Set(rec.uniq); words.forEach(w => set.add(w)); rec.uniq = [...set];
   saveWords();
+  window.Progress?.addUtterance(id, conv.lang, conv.start, String(text).trim());
 }
 
 /* ---------- helpers ---------- */
@@ -270,6 +271,7 @@ $('#confirm-yes').addEventListener('click', () => {
     save(sessions); toast(`Saved · ${mmss(dur)} of ${LANGS[conv.lang].name}`, true);
   } else toast('Session too short — not saved');
   resetConvUI();
+  window.Progress?.afterSession();
   if (location.hash === '#conversation') history.back();
   go('home');
 });
@@ -315,42 +317,18 @@ $('#cal-prev').addEventListener('click', () => { calMonth.setMonth(calMonth.getM
 $('#cal-next').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() + 1); renderCalendar(); });
 
 function renderStats() {
-  const en = sum(sessions.filter(s => s.lang === 'en')), lv = sum(sessions.filter(s => s.lang === 'lv')), tot = en + lv;
-  $('#st-total').textContent = Math.round(tot / 60);
-  $('#st-total-sub').textContent = tot ? `${hm(tot)} across ${sessions.length} session${sessions.length === 1 ? '' : 's'}` : 'Start your first conversation';
-  $('#st-en').textContent = hm(en); $('#st-lv').textContent = hm(lv);
-  $('#bar-en').style.width = tot ? (en / tot * 100) + '%' : '0';
-  $('#bar-lv').style.width = tot ? (lv / tot * 100) + '%' : '0';
-  renderWords(); renderCalendar(); renderHistory();
+  window.Progress?.render();
+  renderCalendar(); renderHistory();
 }
-/* words: period filter (today / this week Mon–Sun / this month / all time) */
-let wordPeriod = 'all';
-function periodStart(p) {
-  const d = new Date(); d.setHours(0, 0, 0, 0);
-  if (p === 'week') d.setDate(d.getDate() - (d.getDay() + 6) % 7);
-  if (p === 'month') d.setDate(1);
-  return p === 'all' ? 0 : d.getTime();
-}
-function renderWords() {
-  const from = periodStart(wordPeriod);
-  for (const l of ['en', 'lv']) {
-    const recs = wordLog.filter(r => r.lang === l && r.start >= from);
-    const uniq = new Set(); let total = 0;
-    recs.forEach(r => { total += r.words; r.uniq.forEach(w => uniq.add(w)); });
-    $(`#w-${l}-total`).textContent = total.toLocaleString('en-US');
-    $(`#w-${l}-uniq`).textContent = uniq.size.toLocaleString('en-US');
-  }
-  $('#word-period').dataset.active = wordPeriod;
-  $$('#word-period .seg-btn').forEach(b => { const on = b.dataset.p === wordPeriod; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
-}
-$$('#word-period .seg-btn').forEach(b => b.addEventListener('click', () => { wordPeriod = b.dataset.p; renderWords(); }));
+// sessions of the language selected in My Progress (EN and LV are never mixed)
+const langSessions = () => { const l = window.Progress?.lang; return l ? sessions.filter(s => s.lang === l) : sessions; };
 
 let selDay = null;   // dayKey of the selected calendar date
 function renderCalendar() {
   const y = calMonth.getFullYear(), m = calMonth.getMonth();
   $('#cal-title').textContent = calMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   const byDay = {};
-  sessions.forEach(s => { const k = dayKey(s.start); (byDay[k] ||= { dur: 0, goal: false }).dur += s.duration; if (s.duration >= GOAL) byDay[k].goal = true; });
+  langSessions().forEach(s => { const k = dayKey(s.start); (byDay[k] ||= { dur: 0, goal: false }).dur += s.duration; if (s.duration >= GOAL) byDay[k].goal = true; });
   const offset = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
   const today = dayKey(Date.now());
   let html = '<span></span>'.repeat(offset);
@@ -368,7 +346,7 @@ $('#cal-grid').addEventListener('click', e => {
 });
 function renderDay() {
   const card = $('#day-card');
-  const list = selDay ? sessions.filter(s => dayKey(s.start) === selDay) : [];
+  const list = selDay ? langSessions().filter(s => dayKey(s.start) === selDay) : [];
   if (!list.length) { card.classList.add('hidden'); return; }
   const d = new Date(list[0].start);
   card.innerHTML = `<div class="dc-head"><span>${d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span><span>${hm(sum(list))}</span></div>` +
@@ -380,8 +358,9 @@ function wordsOf(s) { const r = wordLog.find(r => r.id === 'w' + s.start); retur
 function renderHistory() {
   const ul = $('#history');
   renderDay();
-  if (!sessions.length) { ul.innerHTML = '<li class="empty">No sessions yet</li>'; return; }
-  ul.innerHTML = sessions.map(s => {
+  const list = langSessions();
+  if (!list.length) { ul.innerHTML = '<li class="empty">No sessions yet</li>'; return; }
+  ul.innerHTML = list.map(s => {
     const d = new Date(s.start);
     return `<li><span class="h-date"><b>${d.getDate()}</b><small>${d.toLocaleDateString('en-US', { weekday: 'short' })}</small></span>
       <span class="h-main"><b>${LANGS[s.lang].name}${s.duration >= GOAL ? `<span class="goal">${CHECK}GOAL</span>` : ''}</b>` +
