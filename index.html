@@ -19,35 +19,45 @@
   <!-- HOME -->
   <section class="screen active" id="home">
     <header class="hdr">
+      <h1 class="hdr-title">My Language Coach</h1>
       <p class="hdr-date"><span id="today-date">Today</span> · <span id="greeting">Good evening</span></p>
-      <h1 class="hdr-title">Let's<br><em>talk.</em></h1>
     </header>
-    <div class="bento">
-      <button class="tile lang-card light press" data-lang="en">
-        <span class="today-chip" data-today="en">0 min today</span>
-        <span class="lang-head"><span class="flag" data-flag="en"></span><strong>English</strong><small>American</small></span>
-        <span class="go-btn"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span>
-        <span class="lang-code" aria-hidden="true">EN</span>
+    <section class="lang-block" data-lang-block="en">
+      <button class="lang-card press" data-lang="en" aria-label="Practise English">
+        <span class="flag" data-flag="en"></span>
+        <span class="lang-head"><strong>English</strong><small>American</small></span>
       </button>
-      <button class="tile lang-card press" data-lang="lv">
-        <span class="today-chip" data-today="lv">0 min today</span>
-        <span class="lang-head"><span class="flag" data-flag="lv"></span><strong>Latviešu</strong><small>Latvian</small></span>
-        <span class="go-btn"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span>
-        <span class="lang-code" aria-hidden="true">LV</span>
+      <div class="stat-row">
+        <button class="tile stat-tile press" data-detail="streak" data-dlang="en">
+          <span class="st-k"><span class="st-ic"><svg viewBox="0 0 24 24"><path d="M12 21c4 0 6.5-2.7 6.5-6.3 0-3.6-2.6-5.8-4-8.7-.7 2-1.8 3.2-3.2 3.7.3-2.4-.6-4.6-2.3-6.2C9 7 5.5 9.6 5.5 14.7 5.5 18.3 8 21 12 21z"/></svg></span>Day streak</span>
+          <span class="st-v"><b data-streak="en">0</b><small>days</small></span>
+          <span class="st-dots" data-dots="en" aria-hidden="true"></span>
+        </button>
+        <button class="tile stat-tile press" data-detail="week" data-dlang="en">
+          <span class="st-k"><span class="st-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>Minutes this week</span>
+          <span class="st-v"><b data-week="en">0</b><small>min</small></span>
+          <span class="st-bars" data-bars="en" aria-hidden="true"></span>
+        </button>
+      </div>
+    </section>
+    <section class="lang-block" data-lang-block="lv">
+      <button class="lang-card press" data-lang="lv" aria-label="Practise Latviešu">
+        <span class="flag" data-flag="lv"></span>
+        <span class="lang-head"><strong>Latviešu</strong><small>Latvian</small></span>
       </button>
-      <div class="tile stat">
-        <span class="ic green"><svg viewBox="0 0 24 24"><path d="M12 21c4 0 6.5-2.7 6.5-6.3 0-3.6-2.6-5.8-4-8.7-.7 2-1.8 3.2-3.2 3.7.3-2.4-.6-4.6-2.3-6.2C9 7 5.5 9.6 5.5 14.7 5.5 18.3 8 21 12 21z"/></svg></span>
-        <span class="num" id="sum-streak">0</span><span class="k">day streak</span>
+      <div class="stat-row">
+        <button class="tile stat-tile press" data-detail="streak" data-dlang="lv">
+          <span class="st-k"><span class="st-ic"><svg viewBox="0 0 24 24"><path d="M12 21c4 0 6.5-2.7 6.5-6.3 0-3.6-2.6-5.8-4-8.7-.7 2-1.8 3.2-3.2 3.7.3-2.4-.6-4.6-2.3-6.2C9 7 5.5 9.6 5.5 14.7 5.5 18.3 8 21 12 21z"/></svg></span>Day streak</span>
+          <span class="st-v"><b data-streak="lv">0</b><small>days</small></span>
+          <span class="st-dots" data-dots="lv" aria-hidden="true"></span>
+        </button>
+        <button class="tile stat-tile press" data-detail="week" data-dlang="lv">
+          <span class="st-k"><span class="st-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>Minutes this week</span>
+          <span class="st-v"><b data-week="lv">0</b><small>min</small></span>
+          <span class="st-bars" data-bars="lv" aria-hidden="true"></span>
+        </button>
       </div>
-      <div class="tile stat">
-        <span class="ic violet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
-        <span class="num"><span id="sum-week">0</span><small> min</small></span><span class="k">this week</span>
-      </div>
-      <div class="tile stat wide">
-        <div><span class="num sm" id="sum-count">0</span><span class="k">sessions</span></div>
-        <div class="week-bars" id="week-bars" aria-hidden="true"></div>
-      </div>
-    </div>
+    </section>
   </section>
 
   <!-- CONVERSATION -->
@@ -188,6 +198,13 @@
         <button class="btn quiet press" id="pass-cancel">Demo mode</button>
         <button class="btn primary press" id="pass-save">Connect</button>
       </div>
+    </div>
+  </div>
+  <div class="sheet-backdrop hidden" id="detail">
+    <div class="sheet detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+      <div class="dt-head"><span class="flag sm" id="detail-flag"></span><h3 id="detail-title">Day streak</h3>
+        <button class="icon-btn sm press" id="detail-close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div id="detail-body"></div>
     </div>
   </div>
   <div class="toast" id="toast"></div>

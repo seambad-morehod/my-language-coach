@@ -283,33 +283,95 @@ function releaseWakeLock() { wakeLock?.release?.(); wakeLock = null; }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && conv.running) { requestWakeLock(); update(); } });
 
 /* ---------- home ---------- */
-function streak() {
-  const days = new Set(sessions.map(s => dayKey(s.start)));
+/* per-language practice data (completed conversations from the time log) */
+const langSes = l => sessions.filter(s => s.lang === l);
+function streak(l) {
+  const days = new Set(langSes(l).map(s => dayKey(s.start)));
   const d = new Date(); let n = 0;
-  if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
+  if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);   // today not practised yet: streak may still be alive from yesterday
   while (days.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
   return n;
+}
+function mondayOf(t = Date.now()) { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; }
+function weekMinutes(l) {                 // minutes per day Mon–Sun of the current week, this language only
+  const mon = mondayOf();
+  return Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i);
+    return sum(langSes(l).filter(s => dayKey(s.start) === dayKey(d))) / 60; });
 }
 function renderHome() {
   const h = new Date().getHours();
   $('#greeting').textContent = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   $('#today-date').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-  const today = dayKey(Date.now());
+  const todayIdx = (new Date().getDay() + 6) % 7;
   for (const l of ['en', 'lv']) {
-    const m = Math.round(sum(sessions.filter(s => s.lang === l && dayKey(s.start) === today)) / 60);
-    const chip = $(`[data-today="${l}"]`); chip.textContent = `${m} min today`; chip.classList.toggle('on', m > 0);
+    $(`[data-streak="${l}"]`).textContent = streak(l);
+    const days = new Set(langSes(l).map(s => dayKey(s.start)));
+    $(`[data-dots="${l}"]`).innerHTML = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i);
+      return `<i class="${days.has(dayKey(d)) ? 'on' : ''}${i === 6 ? ' today' : ''}"></i>`; }).join('');
+    const mins = weekMinutes(l), max = Math.max(10, ...mins);
+    $(`[data-week="${l}"]`).textContent = Math.round(mins.reduce((x, y) => x + y, 0));
+    $(`[data-bars="${l}"]`).innerHTML = mins.map((m, i) =>
+      `<i class="${m > 0 ? 'on' : ''}${i === todayIdx ? ' today' : ''}" style="height:${Math.max(14, Math.round(m / max * 100))}%"></i>`).join('');
   }
-  // this week (Mon–Sun): minutes per day; today in blue, past days with practice in violet
-  const mon = new Date(); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
-  const mins = Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i);
-    return sum(sessions.filter(s => dayKey(s.start) === dayKey(d))) / 60; });
-  const max = Math.max(10, ...mins), todayIdx = (new Date().getDay() + 6) % 7;
-  $('#week-bars').innerHTML = mins.map((m, i) =>
-    `<i class="${i === todayIdx ? 'today' : m > 0 ? 'done' : ''}" data-d="${'MTWTFSS'[i]}" style="height:${Math.max(8, Math.round(m / max * 100))}%"></i>`).join('');
-  $('#sum-streak').textContent = streak();
-  $('#sum-week').textContent = Math.round(sum(sessions.filter(s => s.start > Date.now() - 7 * 864e5)) / 60);
-  $('#sum-count').textContent = sessions.length;
 }
+
+/* ---------- detail sheet: streak calendar / minutes this week (per language) ---------- */
+let detail = null;   // { kind: 'streak' | 'week', lang, month: Date, sel: dayKey|null }
+function openDetail(kind, lang) {
+  const m = new Date(); m.setDate(1);
+  detail = { kind, lang, month: m, sel: null };
+  $('#detail').dataset.lang = lang;
+  $('#detail-flag').innerHTML = FLAGS[lang];
+  renderDetail();
+  $('#detail').classList.remove('hidden');
+}
+function closeDetail() { $('#detail').classList.add('hidden'); detail = null; }
+function sessionRows(list) {
+  return list.map(s => { const d = new Date(s.start);
+    return `<div class="row"><span class="grow">${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}` +
+      `<small>${d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</small></span>${s.duration >= GOAL ? `<span class="goal">${CHECK}GOAL</span>` : ''}<span class="du">${mmss(s.duration)}</span></div>`; }).join('');
+}
+function renderDetail() {
+  if (!detail) return;
+  const { kind, lang } = detail, name = LANGS[lang].name, list = langSes(lang);
+  const sheet = $('#detail .detail-sheet');
+  sheet.style.setProperty('--acc', lang === 'en' ? 'var(--blue2)' : 'var(--violet)');
+  sheet.style.setProperty('--accT', lang === 'en' ? 'var(--blueT)' : 'var(--violetT)');
+  sheet.style.setProperty('--accS', lang === 'en' ? 'var(--blue)' : 'var(--violet)');
+  if (kind === 'streak') {
+    $('#detail-title').textContent = `${name} · Day streak`;
+    const y = detail.month.getFullYear(), mo = detail.month.getMonth(), byDay = {};
+    list.forEach(s => (byDay[dayKey(s.start)] ||= []).push(s));
+    const offset = (new Date(y, mo, 1).getDay() + 6) % 7, days = new Date(y, mo + 1, 0).getDate(), today = dayKey(Date.now());
+    let cells = '<span></span>'.repeat(offset);
+    for (let d = 1; d <= days; d++) { const k = `${y}-${mo}-${d}`, has = byDay[k];
+      const cls = ['day', has && 'has', has?.some(s => s.duration >= GOAL) && 'gd', k === today && 'today', k === detail.sel && 'sel'].filter(Boolean).join(' ');
+      cells += has ? `<button class="${cls}" data-k="${k}">${d}</button>` : `<span class="${cls}">${d}</span>`; }
+    const monthDays = Object.keys(byDay).filter(k => k.startsWith(`${y}-${mo}-`)).length;
+    const selList = detail.sel ? (byDay[detail.sel] || []) : [];
+    $('#detail-body').innerHTML = `<div class="dt-big"><b>${streak(lang)}</b><small>day streak · ${monthDays} practice day${monthDays === 1 ? '' : 's'} this month</small></div>
+      <div class="cal-head"><span class="lab">${detail.month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
+        <div class="cal-nav"><button class="icon-btn sm press" data-m="-1" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="icon-btn sm press" data-m="1" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+      <div class="cal-grid dow"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+      <div class="cal-grid dt-cal">${cells}</div>
+      <div class="dt-list">${selList.length ? sessionRows(selList) : `<p class="pc-empty">${list.length ? 'Tap a highlighted day to see its sessions.' : `No ${name} sessions yet.`}</p>`}</div>`;
+  } else {
+    $('#detail-title').textContent = `${name} · This week`;
+    const mins = weekMinutes(lang), max = Math.max(10, ...mins), total = mins.reduce((x, y) => x + y, 0), todayIdx = (new Date().getDay() + 6) % 7;
+    const mon = mondayOf(), weekList = list.filter(s => s.start >= mon.getTime());
+    $('#detail-body').innerHTML = `<div class="dt-big"><b>${Math.round(total)}</b><small>min this week · ${weekList.length} session${weekList.length === 1 ? '' : 's'}</small></div>
+      <div class="wk-chart">${mins.map((m, i) => `<div class="${i === todayIdx ? 'today' : ''}"><em>${m ? Math.round(m) : ''}</em><i class="${m > 0 ? 'on' : ''}" style="height:${Math.max(3, Math.round(m / max * 100))}%"></i><span>${'MTWTFSS'[i]}</span></div>`).join('')}</div>
+      <div class="dt-list">${weekList.length ? sessionRows(weekList) : `<p class="pc-empty">No ${name} practice yet this week.</p>`}</div>`;
+  }
+}
+$$('[data-detail]').forEach(b => b.addEventListener('click', () => openDetail(b.dataset.detail, b.dataset.dlang)));
+$('#detail-close').addEventListener('click', closeDetail);
+$('#detail').addEventListener('click', e => {
+  if (e.target.id === 'detail') return closeDetail();
+  const m = e.target.closest('[data-m]'); if (m) { detail.month.setMonth(detail.month.getMonth() + Number(m.dataset.m)); detail.sel = null; return renderDetail(); }
+  const d = e.target.closest('.dt-cal .day[data-k]'); if (d) { detail.sel = detail.sel === d.dataset.k ? null : d.dataset.k; renderDetail(); }
+});
 
 /* ---------- stats ---------- */
 let calMonth = new Date(); calMonth.setDate(1);
