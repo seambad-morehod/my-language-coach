@@ -142,22 +142,39 @@ function resetConvUI() {
   setStatus('Ready', '');
   $('#coach-line').innerHTML = 'Tap <b>Start Conversation</b> when you\'re ready.';
   $('#btn-start').classList.remove('hidden'); $('#btn-end').classList.add('hidden');
-  $('#mic').disabled = true; setMic(false);
+  setMic(false);
 }
 function setStatus(text, cls) { const p = $('#conv-status'); p.textContent = text; p.className = 'status-pill ' + cls; }
 
+/* The practice clock starts at the user's FIRST real utterance (first non-empty Gemini Live input transcription),
+   not at the Start tap and not at connection — connecting/waiting time is never counted. Once started it runs
+   continuously (pauses and Gemini replies do not stop or reset it). conv.start === 0 means "not started yet". */
+function startClock(t = Date.now()) {
+  if (conv.start) return;
+  conv.start = t;
+  try { localStorage.setItem(ACTIVE_KEY, JSON.stringify({ lang: conv.lang, start: conv.start })); } catch {}
+  update();
+}
 function startConversation(resumeStart) {
   conv.running = true;
-  conv.start = resumeStart || Date.now();
-  try { localStorage.setItem(ACTIVE_KEY, JSON.stringify({ lang: conv.lang, start: conv.start })); } catch {}
+  conv.start = 0;
   $('#btn-start').classList.add('hidden'); $('#btn-end').classList.remove('hidden');
-  $('#mic').disabled = false; setMic(true);
-  update(); conv.tick = setInterval(update, 250);
+  setMic(true);
+  conv.tick = setInterval(update, 250);
+  if (resumeStart) startClock(resumeStart);
   if (Live.enabled() && !resumeStart) beginLive();
-  else if (Live.enabled()) { setMic(false); $('#coach-line').textContent = 'Session resumed — tap the microphone to reconnect.'; }
-  else startMockLines();
+  else if (Live.enabled()) { setMic(false); setRetry('Session resumed — tap here to reconnect.'); }
+  else { startClock(); startMockLines(); }   // demo mode (no voice backend): nothing to listen to, clock starts right away
+  update();
   requestWakeLock();
 }
+// Without the separate microphone button, the coach line itself becomes the "reconnect" control when needed.
+function setRetry(text) { const el = $('#coach-line'); el.textContent = text; el.classList.add('retry'); }
+$('#coach-line').addEventListener('click', () => {
+  const el = $('#coach-line');
+  if (!el.classList.contains('retry') || !conv.running) return;
+  el.classList.remove('retry'); setMic(true); beginLive();
+});
 function startMockLines() {
   clearInterval(conv.lineTimer);
   conv.lineIdx = 0; showLine();
@@ -174,10 +191,9 @@ async function beginLive() {
       status: st => {
         conv.live = st;
         if (st === 'live') { $('#coach-line').textContent = conv.lang === 'lv' ? 'Sāc runāt — es klausos.' : 'Start speaking — I\'m listening.'; setMic(conv.mic); }
-        if (st === 'reconnecting') $('#mic-hint').textContent = 'Reconnecting…';
       },
       coach: text => { $('#coach-line').textContent = text; },
-      user: text => addUserSpeech(text),
+      user: text => { if (tokenize(text).length) startClock(); addUserSpeech(text); },
       speaking: on => $('#waves').classList.toggle('on', on || conv.mic),
       error: msg => liveFailed(msg)
     });
@@ -191,9 +207,9 @@ function liveFailed(e) {
   const msg = code === 401 ? 'Wrong passphrase' : code === 429 ? 'Free-tier limit reached — try later'
     : e?.name === 'NotAllowedError' ? 'Microphone permission denied' : 'Voice coach unavailable';
   if (code === 401) Live.setPass('');
-  toast(msg + ' · timer keeps running');
+  toast(conv.start ? msg + ' · timer keeps running' : msg);
   setMic(false);
-  $('#coach-line').textContent = 'Voice coach offline. Tap the microphone to retry.';
+  setRetry('Voice coach offline. Tap here to retry.');
 }
 function askPassphrase() {
   $('#pass-input').value = '';
@@ -211,9 +227,15 @@ $('#pass-cancel').addEventListener('click', () => {
   if (conv.running) { toast('Demo mode · no voice coach'); startMockLines(); }
 });
 
-function elapsed() { return Math.floor((Date.now() - conv.start) / 1000); }
+function elapsed() { return conv.start ? Math.floor((Date.now() - conv.start) / 1000) : 0; }
 function update() {
   const e = elapsed(), timer = $('#timer');
+  if (conv.running && !conv.start) {   // connected or connecting, but the user hasn't spoken yet
+    timer.textContent = mmss(GOAL); setDial(0, false);
+    $('#timer-sub').textContent = conv.live === 'live' ? 'Starts when you speak' : 'Connecting…';
+    setStatus(conv.live === 'live' ? 'Listening' : 'Connecting', conv.live === 'live' ? 'live' : '');
+    return;
+  }
   if (e < GOAL) {
     timer.textContent = mmss(GOAL - e);
     setDial(e / GOAL, false);
@@ -236,14 +258,8 @@ function showLine() {
 function setMic(on) {
   conv.mic = on;
   if (Live.active()) Live.setMuted(!on);
-  $('#mic').classList.toggle('on', on); $('#waves').classList.toggle('on', on);
-  $('#mic-hint').textContent = !conv.running ? 'Microphone off' : on ? 'Listening… tap to mute' : 'Muted — tap to speak';
+  $('#waves').classList.toggle('on', on);
 }
-$('#mic').addEventListener('click', () => {
-  if (!conv.running) return;
-  if (Live.enabled() && !Live.active() && !conv.lineTimer) { setMic(true); beginLive(); return; }
-  setMic(!conv.mic); update();
-});
 $('#btn-start').addEventListener('click', () => startConversation());
 $('#btn-end').addEventListener('click', askEnd);
 
