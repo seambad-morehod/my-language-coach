@@ -320,7 +320,7 @@ let detail = null;   // { kind: 'streak' | 'week', lang, month: Date, sel: dayKe
 function openDetail(kind, lang) {
   const m = new Date(); m.setDate(1);
   detail = { kind, lang, month: m, sel: null };
-  $('#detail').dataset.lang = lang;
+  $('#detail').dataset.lang = lang; $('#detail').dataset.kind = kind;
   $('#detail-flag').innerHTML = FLAGS[lang];
   renderDetail();
   $('#detail').classList.remove('hidden');

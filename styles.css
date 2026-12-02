@@ -331,3 +331,20 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
   .screen{padding-top:calc(var(--safe-t) + 32px)}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Theme 3 — Balanced Colors: each colour has one job
+   blue = English, violet = Latviešu (language identity, card accent)
+   orange = Day streak (fire / consistency), green = Minutes (time / progress), white = navigation */
+#home{background:radial-gradient(110% 55% at 0% 0%,rgba(78,140,255,.09),transparent 60%),radial-gradient(90% 50% at 100% 35%,rgba(167,139,250,.06),transparent 60%),#000}
+.lang-block[data-lang-block="en"]{--lang:#4E8CFF}
+.lang-block[data-lang-block="lv"]{--lang:#A78BFA}
+.lang-card{position:relative;overflow:hidden}
+.lang-card:before{content:'';position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:0 3px 3px 0;background:var(--lang)}
+.lang-card .flag{box-shadow:0 0 0 2px color-mix(in srgb,var(--lang) 45%,transparent)}
+.stat-tile[data-detail="streak"]{--acc:#FDBA74;--accT:rgba(251,146,60,.16);--accS:#FB923C}
+.stat-tile[data-detail="week"]{--acc:#6EE7B7;--accT:rgba(52,211,153,.15);--accS:#34D399}
+.tab-ind{background:rgba(255,255,255,.14)}
+.tab.active{color:#fff}
+.tab.active svg{color:#7AA8FF}
+#detail[data-kind="streak"] .detail-sheet{--acc:#FDBA74!important;--accT:rgba(251,146,60,.16)!important;--accS:#FB923C!important}
+#detail[data-kind="week"] .detail-sheet{--acc:#6EE7B7!important;--accT:rgba(52,211,153,.15)!important;--accS:#34D399!important}
