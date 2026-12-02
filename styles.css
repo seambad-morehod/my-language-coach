@@ -348,3 +348,59 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .tab.active svg{color:#7AA8FF}
 #detail[data-kind="streak"] .detail-sheet{--acc:#FDBA74!important;--accT:rgba(251,146,60,.16)!important;--accS:#FB923C!important}
 #detail[data-kind="week"] .detail-sheet{--acc:#6EE7B7!important;--accT:rgba(52,211,153,.15)!important;--accS:#34D399!important}
+
+/* ---------- My Progress · aligned with the home design system (Balanced Colors) ----------
+   language = blue (EN) / violet (LV) · orange = consistency (days, streak, attention points)
+   green = time & improvement · white = neutral navigation */
+#stats{--lang:#4E8CFF;--langL:#7AA8FF;--langT:rgba(78,140,255,.15);
+  background:radial-gradient(110% 40% at 0% 0%,rgba(78,140,255,.08),transparent 60%) no-repeat}
+#stats[data-lang="lv"]{--lang:#A78BFA;--langL:#C4B5FD;--langT:rgba(167,139,250,.15);
+  background:radial-gradient(110% 40% at 0% 0%,rgba(167,139,250,.08),transparent 60%) no-repeat}
+#stats .pg-head{padding:clamp(18px,4.5vh,40px) 6px 6px}
+#stats .pg-title{font-size:clamp(26px,7.2vw,30px);font-weight:650;letter-spacing:-.02em;line-height:1.15;margin:0 0 16px}
+#stats .seg{border-radius:20px;background:var(--s1)}
+#stats .seg-btn{border-radius:16px}
+#stats .seg-ind{border-radius:16px}
+#pg-lang .seg-ind{background:var(--langT);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lang) 35%,transparent)}
+#pg-lang .seg-btn.active{color:var(--langL)}
+#pg-lang .flag.xs{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--lang) 45%,transparent);border-radius:50%}
+#pg-period .seg-ind{background:rgba(255,255,255,.12);box-shadow:none}
+#pg-period .seg-btn.active{color:#fff}
+#stats .metric{border-radius:26px;padding:16px 16px 14px;gap:10px}
+#stats .m-k{display:flex;align-items:center;gap:8px;font-size:13px;color:#cfcfd6}
+.m-ic{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;flex:none}
+.m-ic svg{width:14px;height:14px}
+.m-ic.lang{background:var(--langT);color:var(--langL)}
+.m-ic.time{background:rgba(52,211,153,.15);color:#6EE7B7}
+.m-ic.streak{background:rgba(251,146,60,.16);color:#FDBA74}
+#stats .m-v{font-weight:650}
+#stats[data-lang] .metric.wide .m-v{font-size:40px;color:#6EE7B7}
+#stats .metric.wide{align-items:center}
+#stats .pg-card{border-radius:28px;padding:18px 18px 16px}
+#stats .pc-ic{width:28px;height:28px;border-radius:9px}#stats .pc-ic svg{width:16px;height:16px}
+#card-weekly .pc-ic,#card-vocab .pc-ic{background:var(--langT);color:var(--langL)}
+#card-grammar .pc-ic{background:rgba(251,146,60,.16);color:#FDBA74}
+#card-natural .pc-ic,#card-speaking .pc-ic{background:rgba(52,211,153,.15);color:#6EE7B7}
+#stats .chip.blue{background:rgba(251,146,60,.14);color:#FDBA74}
+#stats .chip.green{background:rgba(52,211,153,.14);color:#6EE7B7}
+#stats .better{background:rgba(52,211,153,.08)}#stats .better:before{background:#34D399}
+#stats .kv b.green{color:#6EE7B7}
+#stats .wchip{background:var(--s2);border-radius:12px}
+#stats .wchip.new{background:rgba(52,211,153,.13);color:#c9f5dd}
+#stats .spark span{background:var(--langT);box-shadow:none}
+#stats .spark span.now{background:var(--lang)}
+#stats .wk-list.up li:before{background:#34D399}
+#stats .wk-list.rep li:before{background:#FB923C}
+#stats .wk-list.nat li:before{background:var(--lang)}
+#stats .pg-status.busy:before{border-color:var(--lang);border-right-color:transparent}
+#stats .section-label{margin:28px 6px 10px}
+#stats .cal-card{border-radius:28px;padding:18px 16px 16px}
+#stats .day.has{background:rgba(251,146,60,.16);color:#FED7AA}
+#stats .day.sel{background:#FB923C;color:#fff;box-shadow:0 4px 14px rgba(251,146,60,.35)}
+#stats .day.gd:after{background:#34D399}
+#stats .day.sel.gd:after{background:#fff}
+#stats .lg-s{background:rgba(251,146,60,.16);box-shadow:inset 0 0 0 1px rgba(251,146,60,.5)}
+#stats .lg-sel{background:#FB923C}#stats .lg-g{background:#34D399}
+#stats .day-card{border-radius:22px;background:var(--s1)}
+#stats .goal{background:rgba(52,211,153,.14);color:#6EE7B7}
+#stats .wk-btn.primary{background:var(--lang);box-shadow:0 8px 24px color-mix(in srgb,var(--lang) 35%,transparent)}
