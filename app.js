@@ -227,6 +227,7 @@ $('#pass-cancel').addEventListener('click', () => {
   if (conv.running) { toast('Demo mode · no voice coach'); startMockLines(); }
 });
 
+const MIN_SESSION = 60;   // seconds of real practice needed for a conversation to be saved and analysed
 function elapsed() { return conv.start ? Math.floor((Date.now() - conv.start) / 1000) : 0; }
 function update() {
   const e = elapsed(), timer = $('#timer');
@@ -267,7 +268,7 @@ function askEnd() {
   const e = elapsed();
   $('#confirm-time').textContent = mmss(e);
   $('#confirm-goal').classList.toggle('hidden', e < GOAL);
-  $('#confirm-text').textContent = e < 60
+  $('#confirm-text').textContent = e < MIN_SESSION
     ? `Only ${e}s so far. Sessions under a minute aren't saved.`
     : `You've spoken for ${mmss(e)}. This session will be saved to your statistics.`;
   $('#confirm').classList.remove('hidden');
@@ -282,12 +283,18 @@ $('#confirm-yes').addEventListener('click', () => {
   conv.running = false;
   try { localStorage.removeItem(ACTIVE_KEY); } catch {}
   releaseWakeLock();
-  if (dur >= 60) {
+  // dur = real practice time (from the user's first utterance, see startClock). Under MIN_SESSION nothing is kept:
+  // no session, no word counts, no transcript, no analysis — for both languages alike.
+  const saved = conv.start && dur >= MIN_SESSION;
+  if (saved) {
     sessions.unshift({ id: 's' + conv.start, lang: conv.lang, start: conv.start, duration: dur });
     save(sessions); toast(`Saved · ${mmss(dur)} of ${LANGS[conv.lang].name}`, true);
-  } else toast('Session too short — not saved');
+  } else {
+    if (conv.start) { const wid = 'w' + conv.start; wordLog = wordLog.filter(r => r.id !== wid); saveWords(); window.Progress?.discard(wid); }
+    toast('Session too short — not saved');
+  }
   resetConvUI();
-  window.Progress?.afterSession();
+  if (saved) window.Progress?.afterSession();
   if (location.hash === '#conversation') history.back();
   go('home');
 });

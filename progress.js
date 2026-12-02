@@ -58,7 +58,9 @@ const Progress = (() => {
   const wordsIn = rec => rec.utt.reduce((n, u) => n + tokenize(u).length, 0);
   function pending() {
     const now = Date.now(), active = conv.running ? 'w' + conv.start : null;
-    return transcripts.filter(r => r.id !== active && !(analysis[r.id]?.v >= AN_VERSION) && wordsIn(r) >= MIN_WORDS &&
+    // only conversations that were actually SAVED as sessions (>= MIN_SESSION s of practice) are ever analysed
+    const saved = new Set(sessions.filter(s => s.duration >= MIN_SESSION).map(s => 'w' + s.start));
+    return transcripts.filter(r => r.id !== active && saved.has(r.id) && !(analysis[r.id]?.v >= AN_VERSION) && wordsIn(r) >= MIN_WORDS &&
       !(analysis[r.id]?.failed && (analysis[r.id].tries >= MAX_TRIES || analysis[r.id].next > now)));
   }
   const knownPatterns = lang => [...new Set(Object.values(analysis).filter(a => a.lang === lang && a.grammar).flatMap(a => a.grammar.map(g => g.pattern)))].slice(0, 60);
@@ -291,7 +293,13 @@ const Progress = (() => {
   window.addEventListener('online', runQueue);
   setTimeout(runQueue, 3000);
 
-  return { addUtterance, afterSession, render, runQueue, get lang() { return ui.lang; },
+  // a conversation shorter than MIN_SESSION was not saved: drop its transcript (and any analysis) so it leaves no trace
+  function discard(id) {
+    const n = transcripts.length; transcripts = transcripts.filter(r => r.id !== id);
+    if (transcripts.length !== n) write(TR_KEY, transcripts);
+    if (analysis[id]) { delete analysis[id]; write(AN_KEY, analysis); }
+  }
+  return { addUtterance, afterSession, discard, render, runQueue, get lang() { return ui.lang; },
     _debug: { weekData, collect, grammarPatterns, speakingMetrics, diversity } };
 })();
 window.Progress = Progress;
