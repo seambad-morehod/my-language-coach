@@ -285,12 +285,35 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && co
 /* ---------- home ---------- */
 /* per-language practice data (completed conversations from the time log) */
 const langSes = l => sessions.filter(s => s.lang === l);
+/* Streak Freeze — per language, stored separately from sessions (sessions/statistics are never touched).
+   A frozen day only BRIDGES the streak: it is never counted as a practice day. It can only be set for TODAY,
+   only while a streak is alive and today has no practice yet, so a broken streak can never be restored retroactively. */
+const FREEZE_KEY = 'mlc.freezes.v1';
+let freezes = (() => { try { const v = JSON.parse(localStorage.getItem(FREEZE_KEY)); if (v && typeof v === 'object') return { en: v.en || [], lv: v.lv || [] }; } catch {} return { en: [], lv: [] }; })();
+const saveFreezes = () => { try { localStorage.setItem(FREEZE_KEY, JSON.stringify(freezes)); } catch {} };
+const practiceDays = l => new Set(langSes(l).map(s => dayKey(s.start)));
+const frozenDays = (l, p = practiceDays(l)) => new Set((freezes[l] || []).filter(k => !p.has(k)));   // practice always wins over a freeze
 function streak(l) {
-  const days = new Set(langSes(l).map(s => dayKey(s.start)));
+  const days = practiceDays(l), frozen = frozenDays(l, days);
   const d = new Date(); let n = 0;
-  if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);   // today not practised yet: streak may still be alive from yesterday
-  while (days.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+  if (!days.has(dayKey(d)) && !frozen.has(dayKey(d))) d.setDate(d.getDate() - 1);   // today not practised yet: streak may still be alive from yesterday
+  for (;;) { const k = dayKey(d);
+    if (days.has(k)) n++; else if (!frozen.has(k)) break;   // frozen day: streak continues, but is not counted
+    d.setDate(d.getDate() - 1); }
   return n;
+}
+function freezeState(l) {
+  const today = dayKey(Date.now()), p = practiceDays(l);
+  if (p.has(today)) return 'practised';
+  if (frozenDays(l, p).has(today)) return 'active';
+  return streak(l) > 0 ? 'available' : 'nostreak';
+}
+function setFreeze(l, on) {
+  const today = dayKey(Date.now()), st = freezeState(l);
+  if (on && st !== 'available') return;
+  freezes[l] = (freezes[l] || []).filter(k => k !== today);
+  if (on) freezes[l].push(today);
+  saveFreezes(); renderHome(); renderDetail();
 }
 function mondayOf(t = Date.now()) { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; }
 function weekMinutes(l) {                 // minutes per day Mon–Sun of the current week, this language only
@@ -305,9 +328,9 @@ function renderHome() {
   const todayIdx = (new Date().getDay() + 6) % 7;
   for (const l of ['en', 'lv']) {
     $(`[data-streak="${l}"]`).textContent = streak(l);
-    const days = new Set(langSes(l).map(s => dayKey(s.start)));
+    const days = practiceDays(l), frozen = frozenDays(l, days);
     $(`[data-dots="${l}"]`).innerHTML = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i);
-      return `<i class="${days.has(dayKey(d)) ? 'on' : ''}${i === 6 ? ' today' : ''}"></i>`; }).join('');
+      return `<i class="${days.has(dayKey(d)) ? 'on' : frozen.has(dayKey(d)) ? 'fz' : ''}${i === 6 ? ' today' : ''}"></i>`; }).join('');
     const mins = weekMinutes(l), max = Math.max(10, ...mins);
     $(`[data-week="${l}"]`).textContent = Math.round(mins.reduce((x, y) => x + y, 0));
     $(`[data-bars="${l}"]`).innerHTML = mins.map((m, i) =>
@@ -343,18 +366,30 @@ function renderDetail() {
     const y = detail.month.getFullYear(), mo = detail.month.getMonth(), byDay = {};
     list.forEach(s => (byDay[dayKey(s.start)] ||= []).push(s));
     const offset = (new Date(y, mo, 1).getDay() + 6) % 7, days = new Date(y, mo + 1, 0).getDate(), today = dayKey(Date.now());
-    let cells = '<span></span>'.repeat(offset);
-    for (let d = 1; d <= days; d++) { const k = `${y}-${mo}-${d}`, has = byDay[k];
-      const cls = ['day', has && 'has', has?.some(s => s.duration >= GOAL) && 'gd', k === today && 'today', k === detail.sel && 'sel'].filter(Boolean).join(' ');
-      cells += has ? `<button class="${cls}" data-k="${k}">${d}</button>` : `<span class="${cls}">${d}</span>`; }
+    const frozen = frozenDays(lang), first = list.length ? new Date(Math.min(...list.map(s => s.start))).setHours(0, 0, 0, 0) : Infinity;
+    const midnight = new Date().setHours(0, 0, 0, 0);
+    let cells = '<span></span>'.repeat(offset), monthFrozen = 0;
+    for (let d = 1; d <= days; d++) { const k = `${y}-${mo}-${d}`, has = byDay[k], t0 = new Date(y, mo, d).getTime();
+      const fz = !has && frozen.has(k); if (fz) monthFrozen++;
+      const missed = !has && !fz && t0 >= first && t0 < midnight;   // a past day after the first session, with no practice and no freeze
+      const cls = ['day', has && 'has', fz && 'fz', missed && 'miss', has?.some(s => s.duration >= GOAL) && 'gd', k === today && 'today', k === detail.sel && 'sel'].filter(Boolean).join(' ');
+      cells += has ? `<button class="${cls}" data-k="${k}">${d}</button>` : `<span class="${cls}"${fz ? ' title="Streak Freeze"' : ''}>${d}</span>`; }
     const monthDays = Object.keys(byDay).filter(k => k.startsWith(`${y}-${mo}-`)).length;
+    const st = freezeState(lang);
+    const fzText = { available: 'Available — tap to protect today.', active: 'Active — today is protected. It won’t count as a practice day.',
+      practised: 'Not needed — you practised today.', nostreak: 'No active streak to protect yet.' }[st];
+    const fzBtn = st === 'available' ? '<button class="fz-btn press" data-freeze="on">Freeze today</button>'
+      : st === 'active' ? '<button class="fz-btn off press" data-freeze="off">Cancel</button>' : '';
     const selList = detail.sel ? (byDay[detail.sel] || []) : [];
-    $('#detail-body').innerHTML = `<div class="dt-big"><b>${streak(lang)}</b><small>day streak · ${monthDays} practice day${monthDays === 1 ? '' : 's'} this month</small></div>
+    $('#detail-body').innerHTML = `<div class="dt-big"><b>${streak(lang)}</b><small>day streak · ${monthDays} practice day${monthDays === 1 ? '' : 's'} this month${monthFrozen ? ` · ${monthFrozen} frozen` : ''}</small></div>
+      <div class="fz-card ${st}"><span class="fz-ic"><svg viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/></svg></span>
+        <span class="fz-txt"><b>Streak Freeze</b><small>Protect your streak when you need a day off.</small><em>${fzText}</em></span>${fzBtn}</div>
       <div class="cal-head"><span class="lab">${detail.month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
         <div class="cal-nav"><button class="icon-btn sm press" data-m="-1" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
         <button class="icon-btn sm press" data-m="1" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
       <div class="cal-grid dow"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
       <div class="cal-grid dt-cal">${cells}</div>
+      <div class="dt-legend"><span><i class="lg-p"></i>Practiced</span><span><i class="lg-f"></i>Frozen</span><span><i class="lg-m"></i>Missed</span></div>
       <div class="dt-list">${selList.length ? sessionRows(selList) : `<p class="pc-empty">${list.length ? 'Tap a highlighted day to see its sessions.' : `No ${name} sessions yet.`}</p>`}</div>`;
   } else {
     $('#detail-title').textContent = `${name} · This week`;
@@ -370,6 +405,7 @@ $('#detail-close').addEventListener('click', closeDetail);
 $('#detail').addEventListener('click', e => {
   if (e.target.id === 'detail') return closeDetail();
   const m = e.target.closest('[data-m]'); if (m) { detail.month.setMonth(detail.month.getMonth() + Number(m.dataset.m)); detail.sel = null; return renderDetail(); }
+  const f = e.target.closest('[data-freeze]'); if (f) return setFreeze(detail.lang, f.dataset.freeze === 'on');
   const d = e.target.closest('.dt-cal .day[data-k]'); if (d) { detail.sel = detail.sel === d.dataset.k ? null : d.dataset.k; renderDetail(); }
 });
 

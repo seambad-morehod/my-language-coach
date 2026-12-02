@@ -404,3 +404,32 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #stats .day-card{border-radius:22px;background:var(--s1)}
 #stats .goal{background:rgba(52,211,153,.14);color:#6EE7B7}
 #stats .wk-btn.primary{background:var(--lang);box-shadow:0 8px 24px color-mix(in srgb,var(--lang) 35%,transparent)}
+
+/* ---------- Streak calendar states + Streak Freeze ----------
+   practiced = green · frozen = ice blue · missed = muted grey */
+.dt-cal .day{font-weight:600}
+.dt-cal .day.has{background:#34D399;color:#04160d;font-weight:700}
+.dt-cal .day.has.gd:after{background:#04160d;opacity:.55}
+.dt-cal .day.fz{background:rgba(56,189,248,.2);color:#BAE6FD;box-shadow:inset 0 0 0 1.5px rgba(56,189,248,.55)}
+.dt-cal .day.fz:after{content:'';position:absolute;top:4px;right:5px;width:5px;height:5px;border-radius:50%;background:#38BDF8}
+.dt-cal .day.miss{background:rgba(255,255,255,.045);color:#5c5c66}
+.dt-cal .day.today{box-shadow:inset 0 0 0 1.5px #fff}
+.dt-cal .day.fz.today{box-shadow:inset 0 0 0 1.5px #fff}
+.dt-cal .day.has.today{box-shadow:0 0 0 2px #000,0 0 0 3.5px #fff}
+.dt-cal .day.sel{background:#10B981;color:#fff;box-shadow:0 0 0 2px #000,0 0 0 3.5px #6EE7B7,0 6px 16px rgba(52,211,153,.35)}
+.dt-cal .day.sel.gd:after{background:#fff;opacity:1}
+.dt-legend{display:flex;gap:16px;margin:12px 2px 2px;font-size:12px;color:var(--t2);font-weight:550}
+.dt-legend i{display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.lg-p{background:#34D399}.lg-f{background:rgba(56,189,248,.35);box-shadow:inset 0 0 0 1.5px #38BDF8}.lg-m{background:rgba(255,255,255,.1)}
+.fz-card{display:flex;align-items:center;gap:12px;padding:14px;margin:0 0 16px;border-radius:20px;background:var(--s2);border:1px solid var(--line2)}
+.fz-card.active{background:rgba(56,189,248,.08);border-color:rgba(56,189,248,.35)}
+.fz-ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none;background:rgba(56,189,248,.15);color:#7DD3FC}
+.fz-ic svg{width:19px;height:19px}
+.fz-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.fz-txt b{font-size:15px;font-weight:650}
+.fz-txt small{font-size:12.5px;color:var(--t2);line-height:1.35}
+.fz-txt em{font-style:normal;font-size:12.5px;font-weight:600;color:#7DD3FC;margin-top:3px;line-height:1.35}
+.fz-card.practised .fz-txt em{color:#6EE7B7}.fz-card.nostreak .fz-txt em{color:var(--t3)}
+.fz-btn{flex:none;height:38px;padding:0 14px;border-radius:14px;background:#38BDF8;color:#03131d;font-size:13.5px;font-weight:700}
+.fz-btn.off{background:rgba(255,255,255,.1);color:#fff}
+.st-dots i.fz{background:rgba(56,189,248,.35);box-shadow:inset 0 0 0 1.5px #38BDF8}
