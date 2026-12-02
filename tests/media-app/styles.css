@@ -331,3 +331,109 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
   .screen{padding-top:calc(var(--safe-t) + 32px)}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Theme 3 — Balanced Colors: each colour has one job
+   blue = English, violet = Latviešu (language identity, card accent)
+   orange = Day streak (fire / consistency), green = Minutes (time / progress), white = navigation */
+#home{background:radial-gradient(110% 55% at 0% 0%,rgba(78,140,255,.09),transparent 60%),radial-gradient(90% 50% at 100% 35%,rgba(167,139,250,.06),transparent 60%),#000}
+.lang-block[data-lang-block="en"]{--lang:#4E8CFF}
+.lang-block[data-lang-block="lv"]{--lang:#A78BFA}
+.lang-card{position:relative;overflow:hidden}
+.lang-card:before{content:'';position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:0 3px 3px 0;background:var(--lang)}
+.lang-card .flag{box-shadow:0 0 0 2px color-mix(in srgb,var(--lang) 45%,transparent)}
+.stat-tile[data-detail="streak"]{--acc:#FDBA74;--accT:rgba(251,146,60,.16);--accS:#FB923C}
+.stat-tile[data-detail="week"]{--acc:#6EE7B7;--accT:rgba(52,211,153,.15);--accS:#34D399}
+.tab-ind{background:rgba(255,255,255,.14)}
+.tab.active{color:#fff}
+.tab.active svg{color:#7AA8FF}
+#detail[data-kind="streak"] .detail-sheet{--acc:#FDBA74!important;--accT:rgba(251,146,60,.16)!important;--accS:#FB923C!important}
+#detail[data-kind="week"] .detail-sheet{--acc:#6EE7B7!important;--accT:rgba(52,211,153,.15)!important;--accS:#34D399!important}
+
+/* ---------- My Progress · aligned with the home design system (Balanced Colors) ----------
+   language = blue (EN) / violet (LV) · orange = consistency (days, streak, attention points)
+   green = time & improvement · white = neutral navigation */
+#stats{--lang:#4E8CFF;--langL:#7AA8FF;--langT:rgba(78,140,255,.15);
+  background:radial-gradient(110% 40% at 0% 0%,rgba(78,140,255,.08),transparent 60%) no-repeat}
+#stats[data-lang="lv"]{--lang:#A78BFA;--langL:#C4B5FD;--langT:rgba(167,139,250,.15);
+  background:radial-gradient(110% 40% at 0% 0%,rgba(167,139,250,.08),transparent 60%) no-repeat}
+#stats .pg-head{padding:clamp(18px,4.5vh,40px) 6px 6px}
+#stats .pg-title{font-size:clamp(26px,7.2vw,30px);font-weight:650;letter-spacing:-.02em;line-height:1.15;margin:0 0 16px}
+#stats .seg{border-radius:20px;background:var(--s1)}
+#stats .seg-btn{border-radius:16px}
+#stats .seg-ind{border-radius:16px}
+#pg-lang .seg-ind{background:var(--langT);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lang) 35%,transparent)}
+#pg-lang .seg-btn.active{color:var(--langL)}
+#pg-lang .flag.xs{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--lang) 45%,transparent);border-radius:50%}
+#pg-period .seg-ind{background:rgba(255,255,255,.12);box-shadow:none}
+#pg-period .seg-btn.active{color:#fff}
+#stats .metric{border-radius:26px;padding:16px 16px 14px;gap:10px}
+#stats .m-k{display:flex;align-items:center;gap:8px;font-size:13px;color:#cfcfd6}
+.m-ic{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;flex:none}
+.m-ic svg{width:14px;height:14px}
+.m-ic.lang{background:var(--langT);color:var(--langL)}
+.m-ic.time{background:rgba(52,211,153,.15);color:#6EE7B7}
+.m-ic.streak{background:rgba(251,146,60,.16);color:#FDBA74}
+#stats .m-v{font-weight:650}
+#stats[data-lang] .metric.wide .m-v{font-size:40px;color:#6EE7B7}
+#stats .metric.wide{align-items:center}
+#stats .pg-card{border-radius:28px;padding:18px 18px 16px}
+#stats .pc-ic{width:28px;height:28px;border-radius:9px}#stats .pc-ic svg{width:16px;height:16px}
+#card-weekly .pc-ic,#card-vocab .pc-ic{background:var(--langT);color:var(--langL)}
+#card-grammar .pc-ic{background:rgba(251,146,60,.16);color:#FDBA74}
+#card-natural .pc-ic,#card-speaking .pc-ic{background:rgba(52,211,153,.15);color:#6EE7B7}
+#stats .chip.blue{background:rgba(251,146,60,.14);color:#FDBA74}
+#stats .chip.green{background:rgba(52,211,153,.14);color:#6EE7B7}
+#stats .better{background:rgba(52,211,153,.08)}#stats .better:before{background:#34D399}
+#stats .kv b.green{color:#6EE7B7}
+#stats .wchip{background:var(--s2);border-radius:12px}
+#stats .wchip.new{background:rgba(52,211,153,.13);color:#c9f5dd}
+#stats .spark span{background:var(--langT);box-shadow:none}
+#stats .spark span.now{background:var(--lang)}
+#stats .wk-list.up li:before{background:#34D399}
+#stats .wk-list.rep li:before{background:#FB923C}
+#stats .wk-list.nat li:before{background:var(--lang)}
+#stats .pg-status.busy:before{border-color:var(--lang);border-right-color:transparent}
+#stats .section-label{margin:28px 6px 10px}
+#stats .cal-card{border-radius:28px;padding:18px 16px 16px}
+#stats .day.has{background:rgba(251,146,60,.16);color:#FED7AA}
+#stats .day.sel{background:#FB923C;color:#fff;box-shadow:0 4px 14px rgba(251,146,60,.35)}
+#stats .day.gd:after{background:#34D399}
+#stats .day.sel.gd:after{background:#fff}
+#stats .lg-s{background:rgba(251,146,60,.16);box-shadow:inset 0 0 0 1px rgba(251,146,60,.5)}
+#stats .lg-sel{background:#FB923C}#stats .lg-g{background:#34D399}
+#stats .day-card{border-radius:22px;background:var(--s1)}
+#stats .goal{background:rgba(52,211,153,.14);color:#6EE7B7}
+#stats .wk-btn.primary{background:var(--lang);box-shadow:0 8px 24px color-mix(in srgb,var(--lang) 35%,transparent)}
+
+/* ---------- Streak calendar states + Streak Freeze ----------
+   practiced = green · frozen = ice blue · missed = muted grey */
+.dt-cal .day{font-weight:600}
+.dt-cal .day.has{background:#34D399;color:#04160d;font-weight:700}
+.dt-cal .day.has.gd:after{background:#04160d;opacity:.55}
+.dt-cal .day.fz{background:rgba(56,189,248,.2);color:#BAE6FD;box-shadow:inset 0 0 0 1.5px rgba(56,189,248,.55)}
+.dt-cal .day.fz:after{content:'';position:absolute;top:4px;right:5px;width:5px;height:5px;border-radius:50%;background:#38BDF8}
+.dt-cal .day.miss{background:rgba(255,255,255,.045);color:#5c5c66}
+.dt-cal .day.today{box-shadow:inset 0 0 0 1.5px #fff}
+.dt-cal .day.fz.today{box-shadow:inset 0 0 0 1.5px #fff}
+.dt-cal .day.has.today{box-shadow:0 0 0 2px #000,0 0 0 3.5px #fff}
+.dt-cal .day.sel{background:#10B981;color:#fff;box-shadow:0 0 0 2px #000,0 0 0 3.5px #6EE7B7,0 6px 16px rgba(52,211,153,.35)}
+.dt-cal .day.sel.gd:after{background:#fff;opacity:1}
+.dt-legend{display:flex;gap:16px;margin:12px 2px 2px;font-size:12px;color:var(--t2);font-weight:550}
+.dt-legend i{display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.lg-p{background:#34D399}.lg-f{background:rgba(56,189,248,.35);box-shadow:inset 0 0 0 1.5px #38BDF8}.lg-m{background:rgba(255,255,255,.1)}
+.fz-card{display:flex;align-items:center;gap:12px;padding:14px;margin:0 0 16px;border-radius:20px;background:var(--s2);border:1px solid var(--line2)}
+.fz-card.active{background:rgba(56,189,248,.08);border-color:rgba(56,189,248,.35)}
+.fz-ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none;background:rgba(56,189,248,.15);color:#7DD3FC}
+.fz-ic svg{width:19px;height:19px}
+.fz-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.fz-txt b{font-size:15px;font-weight:650}
+.fz-txt small{font-size:12.5px;color:var(--t2);line-height:1.35}
+.fz-txt em{font-style:normal;font-size:12.5px;font-weight:600;color:#7DD3FC;margin-top:3px;line-height:1.35}
+.fz-card.practised .fz-txt em{color:#6EE7B7}.fz-card.nostreak .fz-txt em{color:var(--t3)}
+.fz-btn{flex:none;height:38px;padding:0 14px;border-radius:14px;background:#38BDF8;color:#03131d;font-size:13.5px;font-weight:700}
+.fz-btn.off{background:rgba(255,255,255,.1);color:#fff}
+.st-dots i.fz{background:rgba(56,189,248,.35);box-shadow:inset 0 0 0 1.5px #38BDF8}
+
+/* ---------- conversation: single Start/End button (no separate mic button) ---------- */
+.ctl-row .btn{flex:1;height:76px;border-radius:28px}
+.coach-line.retry{color:var(--blue2);cursor:pointer;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1.5px}
