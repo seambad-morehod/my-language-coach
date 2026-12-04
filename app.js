@@ -372,10 +372,11 @@ function openDetail(kind, lang) {
   $('#detail').classList.remove('hidden');
 }
 function closeDetail() { $('#detail').classList.add('hidden'); detail = null; }
+const CHEV = '<svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
 function sessionRows(list) {
   return list.map(s => { const d = new Date(s.start);
-    return `<div class="row"><span class="grow">${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}` +
-      `<small>${d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</small></span>${s.duration >= GOAL ? `<span class="goal">${CHECK}GOAL</span>` : ''}<span class="du">${mmss(s.duration)}</span></div>`; }).join('');
+    return `<button class="row press" data-review="${s.start}" aria-label="Open lesson review"><span class="grow">${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}` +
+      `<small>${d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</small></span>${s.duration >= GOAL ? `<span class="goal">${CHECK}GOAL</span>` : ''}<span class="du">${mmss(s.duration)}</span>${CHEV}</button>`; }).join('');
 }
 function renderDetail() {
   if (!detail) return;
@@ -384,6 +385,12 @@ function renderDetail() {
   sheet.style.setProperty('--acc', lang === 'en' ? 'var(--blue2)' : 'var(--violet)');
   sheet.style.setProperty('--accT', lang === 'en' ? 'var(--blueT)' : 'var(--violetT)');
   sheet.style.setProperty('--accS', lang === 'en' ? 'var(--blue)' : 'var(--violet)');
+  if (kind === 'review') {   // one lesson's own stored review (opened from either calendar)
+    $('#detail-title').textContent = `${name} · Lesson review`;
+    $('#detail-body').innerHTML = (detail.back ? `<button class="rv-back press" data-back>${'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>'}Calendar</button>` : '') +
+      (window.Progress ? Progress.sessionReview(detail.review) : '');
+    return;
+  }
   if (kind === 'streak') {
     $('#detail-title').textContent = `${name} · Day streak`;
     const y = detail.month.getFullYear(), mo = detail.month.getMonth(), byDay = {};
@@ -428,6 +435,9 @@ $('#detail-close').addEventListener('click', closeDetail);
 $('#detail').addEventListener('click', e => {
   if (e.target.id === 'detail') return closeDetail();
   const m = e.target.closest('[data-m]'); if (m) { detail.month.setMonth(detail.month.getMonth() + Number(m.dataset.m)); detail.sel = null; return renderDetail(); }
+  const rv = e.target.closest('[data-review]');
+  if (rv) { Object.assign(detail, { kind: 'review', review: Number(rv.dataset.review), back: true }); $('#detail').dataset.kind = 'review'; renderDetail(); $('#detail .detail-sheet').scrollTop = 0; return; }
+  if (e.target.closest('[data-back]')) { Object.assign(detail, { kind: 'streak', back: false }); $('#detail').dataset.kind = 'streak'; return renderDetail(); }
   const f = e.target.closest('[data-freeze]'); if (f) return setFreeze(detail.lang, f.dataset.freeze === 'on');
   const d = e.target.closest('.dt-cal .day[data-k]'); if (d) { detail.sel = detail.sel === d.dataset.k ? null : d.dataset.k; renderDetail(); }
 });
@@ -439,6 +449,7 @@ $('#cal-next').addEventListener('click', () => { calMonth.setMonth(calMonth.getM
 
 function renderStats() {
   window.Progress?.render();
+  window.Progress?.runQueue();   // opening My Progress also picks up anything still waiting for analysis
   renderCalendar(); renderHistory();
 }
 // sessions of the language selected in My Progress (EN and LV are never mixed)
@@ -465,14 +476,20 @@ $('#cal-grid').addEventListener('click', e => {
   selDay = selDay === b.dataset.k ? null : b.dataset.k;
   renderCalendar(); renderDay();
 });
+// My Progress calendar → tap a session of the selected day → its own lesson review
+$('#day-card').addEventListener('click', e => {
+  const rv = e.target.closest('[data-review]'); if (!rv) return;
+  const s = sessions.find(x => x.start === Number(rv.dataset.review)); if (!s) return;
+  openDetail('review', s.lang); Object.assign(detail, { review: s.start, back: false }); renderDetail();
+});
 function renderDay() {
   const card = $('#day-card');
   const list = selDay ? langSessions().filter(s => dayKey(s.start) === selDay) : [];
   if (!list.length) { card.classList.add('hidden'); return; }
   const d = new Date(list[0].start);
   card.innerHTML = `<div class="dc-head"><span>${d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span><span>${hm(sum(list))}</span></div>` +
-    list.map(s => `<div class="row"><span class="flag sm">${FLAGS[s.lang]}</span><span class="h-main"><b>${LANGS[s.lang].name}${s.duration >= GOAL ? `<span class="goal">${CHECK}GOAL</span>` : ''}</b>` +
-      `<small>${new Date(s.start).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</small></span><span class="du">${mmss(s.duration)}</span></div>`).join('');
+    list.map(s => `<button class="row press" data-review="${s.start}" aria-label="Open lesson review"><span class="flag sm">${FLAGS[s.lang]}</span><span class="h-main"><b>${LANGS[s.lang].name}${s.duration >= GOAL ? `<span class="goal">${CHECK}GOAL</span>` : ''}</b>` +
+      `<small>${new Date(s.start).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</small></span><span class="du">${mmss(s.duration)}</span>${CHEV}</button>`).join('');
   card.classList.remove('hidden');
 }
 function wordsOf(s) { const r = wordLog.find(r => r.id === 'w' + s.start); return r ? ` · <span class="h-words">${r.words.toLocaleString('en-US')} words</span>` : ''; }

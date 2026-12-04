@@ -9,7 +9,7 @@
    Analysis runs only AFTER a conversation (and retries later if offline) — never during it. */
 const Progress = (() => {
   const TR_KEY = 'mlc.transcripts.v1', AN_KEY = 'mlc.analysis.v1', REP_KEY = 'mlc.reports.v1', UI_KEY = 'mlc.progress.ui';
-  const AN_VERSION = 1, MIN_WORDS = 15, MAX_TRIES = 5, RETRY_MS = 10 * 60e3;
+  const AN_VERSION = 1, MIN_WORDS = 15, MAX_TRIES = 5, RETRY_MS = 60e3;   // retries after 1, 2, 4, 8 min
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
@@ -17,7 +17,7 @@ const Progress = (() => {
   let analysis = read(AN_KEY, {});              // { id: { v, lang, start, at, model, grammar, natural, structures } | { failed, tries, next } }
   let reports = read(REP_KEY, {});              // { 'en:<weekStart>': { at, based, data, report } }
   const ui = Object.assign({ lang: 'en', period: 'all' }, read(UI_KEY, {}));
-  let busy = false;
+  let busy = false, again = false, retryTimer = null;
 
   /* ---------- capture (called by app.js for every recognised user utterance) ---------- */
   function addUtterance(id, lang, start, text) {
@@ -84,22 +84,38 @@ const Progress = (() => {
       structures: [...new Set((d.structures || []).map(String))] };
     write(AN_KEY, analysis);
   }
+  // A call that arrives while a run is in progress is no longer dropped: the run repeats once it finishes,
+  // so a conversation that ends during an earlier analysis is still analysed right away.
   async function runQueue() {
-    if (busy || !navigator.onLine) return;
-    const list = pending(); if (!list.length) return;
-    busy = true; status();
+    if (busy) { again = true; return; }
+    if (!navigator.onLine) return;
+    const list = pending(); if (!list.length) return scheduleRetry();
+    busy = true; again = false; status();
     for (const rec of list) {
+      if (analysis[rec.id]?.v >= AN_VERSION) continue;   // never analyse the same conversation twice
       try { await analyzeOne(rec); }
       catch (e) {
         const a = analysis[rec.id] || {}; const tries = (a.tries || 0) + 1;
-        analysis[rec.id] = { failed: true, lang: rec.lang, start: rec.start, tries, next: Date.now() + RETRY_MS * tries, reason: e.message };
+        analysis[rec.id] = { failed: true, lang: rec.lang, start: rec.start, tries, next: Date.now() + RETRY_MS * 2 ** (tries - 1), reason: e.message };
         write(AN_KEY, analysis);
         if (e.message === 'offline') break;
       }
-      if (current === 'stats') render();
+      refreshViews();
     }
     busy = false; status();
+    refreshViews();
+    if (again) return runQueue();
+    scheduleRetry();
+  }
+  // a failed analysis is retried automatically while the app is open (not only after a reload)
+  function scheduleRetry() {
+    clearTimeout(retryTimer);
+    const next = Object.values(analysis).filter(a => a.failed && a.tries < MAX_TRIES).map(a => a.next);
+    if (next.length) retryTimer = setTimeout(runQueue, Math.max(1000, Math.min(...next) - Date.now() + 500));
+  }
+  function refreshViews() {
     if (current === 'stats') render();
+    if (typeof renderDetail === 'function' && typeof detail !== 'undefined' && detail?.kind === 'review') renderDetail();
   }
   function afterSession() { setTimeout(runQueue, 800); }
 
@@ -172,8 +188,12 @@ const Progress = (() => {
   }
 
   function renderGrammar(c) {
-    const pats = grammarPatterns(c.an), recurring = pats.filter(p => p.count >= 2), once = pats.length - recurring.length;
+    const pats = grammarPatterns(c.an), recurring = pats.filter(p => p.count >= 2);
     if (!c.an.length) return $('#gr-body').innerHTML = empty('Insights appear after your first analysed conversation.');
+    // the latest analysed conversation's own findings are always visible right after the lesson, even before they repeat
+    const latest = c.an.reduce((a, b) => (b.start > a.start ? b : a)), shown = new Set(recurring.slice(0, 6).map(p => p.pattern.toLowerCase().trim()));
+    const fresh = latest.grammar.filter(g => !shown.has(g.pattern.toLowerCase().trim())).slice(0, 3);
+    const once = pats.filter(p => p.count < 2).length - fresh.filter(g => pats.find(p => p.pattern.toLowerCase().trim() === g.pattern.toLowerCase().trim())?.count < 2).length;
     $('#gr-body').innerHTML = (recurring.length ? recurring.slice(0, 6).map(p => `
       <div class="ins">
         <div class="ins-top"><span class="chip blue">${CAT_LABEL[p.category] || 'Grammar'}</span><span class="ins-count">×${p.count}${p.sessions.size > 1 ? ` · ${p.sessions.size} conversations` : ''}</span></div>
@@ -182,19 +202,72 @@ const Progress = (() => {
         <p class="better">${esc(p.last.corrected)}</p>
         <p class="why">${esc(p.last.explanation)}</p>
       </div>`).join('') : empty('No repeated grammar patterns yet — great.')) +
+      (fresh.length ? `<p class="sub-lab">From your latest conversation · ${new Date(latest.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>` + fresh.map(grammarItem).join('') : '') +
       (once ? `<p class="pc-foot">${once} single slip${once > 1 ? 's' : ''} not shown — a pattern is listed only after it repeats.</p>` : '');
   }
 
-  function renderNatural(c) {
-    const items = c.an.slice().sort((a, b) => b.start - a.start).flatMap(a => a.natural).slice(0, 6);
-    if (!c.an.length) return $('#nat-body').innerHTML = empty('Appears after your first analysed conversation.');
-    $('#nat-body').innerHTML = items.length ? items.map(n => `
+  const grammarItem = g => `
+      <div class="ins">
+        <div class="ins-top"><span class="chip blue">${CAT_LABEL[g.category] || 'Grammar'}</span></div>
+        <p class="ins-title">${esc(g.pattern)}</p>
+        <p class="said">${esc(g.original)}</p>
+        <p class="better">${esc(g.corrected)}</p>
+        <p class="why">${esc(g.explanation)}</p>
+      </div>`;
+  const naturalItem = n => `
       <div class="ins">
         <div class="ins-top"><span class="chip green">${NAT_LABEL[n.type] || 'Natural'}</span></div>
         <p class="said">${esc(n.original)}</p>
         <p class="better">${esc(n.natural)}</p>
         <p class="why">${esc(n.note)}</p>
-      </div>`).join('') : empty('Everything you said sounded natural.');
+      </div>`;
+
+  /* ---------- one lesson's own review (read-only: built from that conversation's stored analysis/words/transcript,
+     never from the accumulated statistics; a stored analysis is never re-run, so old reviews never change) ---------- */
+  function sessionReview(start) {
+    const id = 'w' + start, ses = sessions.find(s => s.start === start); if (!ses) return empty('Session not found.');
+    const lang = ses.lang, a = analysis[id], tr = transcripts.find(r => r.id === id), wl = wordLog.find(r => r.id === id);
+    const d = new Date(start);
+    const head = `<div class="rv-meta"><b>${d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })} · ${d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</b>
+      <span>${mmss(ses.duration)} of practice${wl ? ` · ${fmt(wl.words)} words` : ''}</span></div>`;
+    const sec = (cls, title, body) => `<section class="rv-sec"><div class="pc-head"><span class="pc-ic ${cls}">${ICON[cls]}</span><h2>${title}</h2></div>${body}</section>`;
+    let gr, nat;
+    if (a?.v) {
+      gr = a.grammar.length ? a.grammar.map(grammarItem).join('') : empty('No grammar mistakes found in this lesson.');
+      nat = a.natural.length ? a.natural.map(naturalItem).join('') : empty('Everything you said sounded natural.');
+    } else {
+      const why = !tr ? 'No transcript was saved for this lesson, so it has no review.'
+        : wordsIn(tr) < MIN_WORDS ? 'Too little speech was recognised in this lesson to analyse.'
+        : busy ? 'Analysing this lesson…'
+        : a?.failed && a.tries >= MAX_TRIES ? 'Analysis was not possible for this lesson.'
+        : 'Waiting for analysis — it runs automatically when you are online.';
+      gr = nat = empty(why);
+    }
+    let voc;
+    if (!wl) voc = empty('No word statistics for this lesson.');
+    else {
+      const freq = new Map();
+      (tr?.utt || []).forEach(u => tokenize(u).forEach(w => { if (!STOP[lang].has(w) && w.length > 1 && !/^\d+$/.test(w)) freq.set(w, (freq.get(w) || 0) + 1); }));
+      const top = [...freq.entries()].sort((x, y) => y[1] - x[1]).slice(0, 12);
+      const earlier = new Set(); wordLog.filter(r => r.lang === lang && r.start < start).forEach(r => r.uniq.forEach(w => earlier.add(w)));
+      const fresh = wl.uniq.filter(w => !earlier.has(w) && !STOP[lang].has(w) && w.length > 1 && !/^\d+$/.test(w));
+      voc = `<div class="kv"><span>Words spoken</span><b>${fmt(wl.words)}</b></div>
+        <div class="kv"><span>Unique words</span><b>${fmt(wl.uniq.length)}</b></div>
+        <div class="kv"><span>Words used for the first time</span><b class="green">${fmt(fresh.length)}</b></div>
+        ${top.length ? `<p class="sub-lab">Most used</p><div class="chips">${top.map(([w, n]) => `<span class="wchip">${esc(w)}<i>${n}</i></span>`).join('')}</div>` : ''}
+        ${fresh.length ? `<p class="sub-lab">First time in this lesson</p><div class="chips">${fresh.slice(0, 14).map(w => `<span class="wchip new">${esc(w)}</span>`).join('')}</div>` : ''}`;
+    }
+    return head + sec('blue', 'Grammar Insights', gr) + sec('green', 'Natural Expressions', nat) + sec('violet', 'Vocabulary Development', voc);
+  }
+  const ICON = {
+    blue: '<svg viewBox="0 0 24 24"><path d="M5 19h14M7 15l5-10 5 10M9 11h6"/></svg>',
+    green: '<svg viewBox="0 0 24 24"><path d="M4 12c4-7 12-7 16 0-4 7-12 7-16 0z"/><circle cx="12" cy="12" r="2.5"/></svg>',
+    violet: '<svg viewBox="0 0 24 24"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M9 9h6M9 13h4"/></svg>' };
+
+  function renderNatural(c) {
+    const items = c.an.slice().sort((a, b) => b.start - a.start).flatMap(a => a.natural).slice(0, 6);
+    if (!c.an.length) return $('#nat-body').innerHTML = empty('Appears after your first analysed conversation.');
+    $('#nat-body').innerHTML = items.length ? items.map(naturalItem).join('') : empty('Everything you said sounded natural.');
   }
 
   function renderVocab(lang, c, from) {
@@ -299,7 +372,7 @@ const Progress = (() => {
     if (transcripts.length !== n) write(TR_KEY, transcripts);
     if (analysis[id]) { delete analysis[id]; write(AN_KEY, analysis); }
   }
-  return { addUtterance, afterSession, discard, render, runQueue, get lang() { return ui.lang; },
+  return { addUtterance, afterSession, discard, render, runQueue, sessionReview, get lang() { return ui.lang; },
     _debug: { weekData, collect, grammarPatterns, speakingMetrics, diversity } };
 })();
 window.Progress = Progress;

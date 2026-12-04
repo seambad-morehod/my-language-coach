@@ -437,3 +437,27 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 /* ---------- conversation: single Start/End button (no separate mic button) ---------- */
 .ctl-row .btn{flex:1;height:76px;border-radius:28px}
 .coach-line.retry{color:var(--blue2);cursor:pointer;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1.5px}
+
+/* ---------- Lesson review (one session's own stored analysis) ---------- */
+.day-card .row,.dt-list .row{width:100%;text-align:left;color:inherit;font:inherit}
+.day-card button.row,.dt-list button.row{cursor:pointer;border-radius:12px;transition:background-color .2s}
+.day-card button.row:active,.dt-list button.row:active{background:var(--s2)}
+.row .chev{width:16px;height:16px;flex:none;color:var(--t3);margin-left:-4px}
+.rv-back{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 12px 0 8px;margin:0 0 12px;border-radius:12px;background:var(--s2);color:#fff;font-size:13.5px;font-weight:600}
+.rv-back svg{width:16px;height:16px}
+.rv-meta{display:flex;flex-direction:column;gap:3px;margin:0 2px 6px}
+.rv-meta b{font-size:16px;font-weight:650}.rv-meta span{font-size:13px;color:var(--t2)}
+.rv-sec{margin-top:12px;padding:16px;border-radius:22px;background:var(--s2);border:1px solid var(--line2)}
+.rv-sec .pc-head{margin-bottom:6px}
+#detail .pc-ic{width:28px;height:28px;border-radius:9px}#detail .pc-ic svg{width:16px;height:16px}
+#detail .pc-ic.blue{background:rgba(251,146,60,.16);color:#FDBA74}
+#detail .pc-ic.green{background:rgba(52,211,153,.15);color:#6EE7B7}
+#detail[data-lang="en"] .pc-ic.violet{background:rgba(78,140,255,.15);color:#7AA8FF}
+#detail[data-lang="lv"] .pc-ic.violet{background:rgba(167,139,250,.15);color:#C4B5FD}
+#detail .chip.blue{background:rgba(251,146,60,.14);color:#FDBA74}
+#detail .chip.green{background:rgba(52,211,153,.14);color:#6EE7B7}
+#detail .better{background:rgba(52,211,153,.08)}#detail .better:before{background:#34D399}
+#detail .kv b.green{color:#6EE7B7}
+#detail .wchip{background:var(--s3);border-radius:12px}
+#detail .wchip.new{background:rgba(52,211,153,.13);color:#c9f5dd}
+#detail .said{background:#121215}
